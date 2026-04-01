@@ -1,0 +1,243 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="btnEdit" xml:space="preserve">
+    <value>편집</value>
+  </data>
+  <data name="btnExit" xml:space="preserve">
+    <value>나가기</value>
+  </data>
+  <data name="btnListAdd" xml:space="preserve">
+    <value>추가</value>
+  </data>
+  <data name="btnListDelete" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="btnListEditExit" xml:space="preserve">
+    <value>마침</value>
+  </data>
+  <data name="btnOpenFile" xml:space="preserve">
+    <value>파일 열기</value>
+  </data>
+  <data name="btnPrint" xml:space="preserve">
+    <value>인쇄</value>
+  </data>
+  <data name="btnPSearch" xml:space="preserve">
+    <value>포인트찾기</value>
+  </data>
+  <data name="btnRecordView" xml:space="preserve">
+    <value>작업기록보기</value>
+  </data>
+  <data name="btnSaveFile" xml:space="preserve">
+    <value>파일 저장</value>
+  </data>
+  <data name="btnStart" xml:space="preserve">
+    <value>시작</value>
+  </data>
+  <data name="btnSTest" xml:space="preserve">
+    <value>회로 읽기</value>
+  </data>
+  <data name="btnStop" xml:space="preserve">
+    <value>정지</value>
+  </data>
+  <data name="grpOrder" xml:space="preserve">
+    <value>테스트 순서</value>
+  </data>
+  <data name="grpTimer" xml:space="preserve">
+    <value>타이머</value>
+  </data>
+  <data name="lblCards" xml:space="preserve">
+    <value>카드수량</value>
+  </data>
+  <data name="lblCircuit" xml:space="preserve">
+    <value>회로</value>
+  </data>
+  <data name="lblEColor" xml:space="preserve">
+    <value>색깔</value>
+  </data>
+  <data name="lblEname" xml:space="preserve">
+    <value>이름</value>
+  </data>
+  <data name="lblFail" xml:space="preserve">
+    <value>불량수량</value>
+  </data>
+  <data name="lblInsulation" xml:space="preserve">
+    <value>절연</value>
+  </data>
+  <data name="lblLines" xml:space="preserve">
+    <value>라인</value>
+  </data>
+  <data name="lblListEdit" xml:space="preserve">
+    <value>리스트 편집</value>
+  </data>
+  <data name="lblNanoOpen" xml:space="preserve">
+    <value>순간단선</value>
+  </data>
+  <data name="lblPartName" xml:space="preserve">
+    <value>부품명</value>
+  </data>
+  <data name="lblPass" xml:space="preserve">
+    <value>양품수량</value>
+  </data>
+  <data name="lblPNumber" xml:space="preserve">
+    <value>부품번호</value>
+  </data>
+  <data name="lblPoints" xml:space="preserve">
+    <value>포인트</value>
+  </data>
+  <data name="lblPuncture" xml:space="preserve">
+    <value>내압</value>
+  </data>
+  <data name="lblResistance" xml:space="preserve">
+    <value>저항</value>
+  </data>
+  <data name="lblTCount" xml:space="preserve">
+    <value>전체수량</value>
+  </data>
+  <data name="lblWorkerName" xml:space="preserve">
+    <value>작업자명</value>
+  </data>
+  <data name="grpCards" xml:space="preserve">
+    <value>카드수량</value>
+  </data>
+  <data name="grpFailCount" xml:space="preserve">
+    <value>불량수량</value>
+  </data>
+  <data name="grpLines" xml:space="preserve">
+    <value>라인</value>
+  </data>
+  <data name="grpPassCount" xml:space="preserve">
+    <value>양품수량</value>
+  </data>
+  <data name="grpPName" xml:space="preserve">
+    <value>부품명</value>
+  </data>
+  <data name="grpPNumber" xml:space="preserve">
+    <value>부품번호</value>
+  </data>
+  <data name="grpPoints" xml:space="preserve">
+    <value>포인트</value>
+  </data>
+  <data name="grpTC" xml:space="preserve">
+    <value>작업수량</value>
+  </data>
+  <data name="grpWName" xml:space="preserve">
+    <value>작업자</value>
+  </data>
+</root>
