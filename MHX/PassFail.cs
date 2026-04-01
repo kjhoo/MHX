@@ -359,64 +359,72 @@ namespace MHX
             // 패킷 최소 길이 검증
             if (p.data.Length < 17) return;
 
-            byte deviceType = p.data[5];   // 'W','C','R','D' 등
-            byte resultCode = p.data[6];   // 'P'=Pass, 'F'=Fail, 0x13=Open, 0x36/0x38=Miswire
-
-            // 패킷 파싱
-            int m = 7;
-            int line = p.data[m++] | (p.data[m++] << 8);
-            int pina = p.data[m++] | (p.data[m++] << 8);
-            int pinb = p.data[m++] | (p.data[m++] << 8);
-
-            float fv = BitConverter.ToSingle(p.data, m);
-
-            // Capacitor 단위 변환 (uF)
-            if (deviceType == 'C' || deviceType == 'c')
+            try
             {
-                if (resultCode != 0x36 && resultCode != 0x38) fv *= 1_000_000;
+
+                byte deviceType = p.data[5];   // 'W','C','R','D' 등
+                byte resultCode = p.data[6];   // 'P'=Pass, 'F'=Fail, 0x13=Open, 0x36/0x38=Miswire
+
+                // 패킷 파싱
+                int m = 7;
+                int line = p.data[m++] | (p.data[m++] << 8);
+                int pina = p.data[m++] | (p.data[m++] << 8);
+                int pinb = p.data[m++] | (p.data[m++] << 8);
+
+                float fv = BitConverter.ToSingle(p.data, m);
+
+                // Capacitor 단위 변환 (uF)
+                if (deviceType == 'C' || deviceType == 'c')
+                {
+                    if (resultCode != 0x36 && resultCode != 0x38) fv *= 1_000_000;
+                }
+                fv = Math.Abs(fv);
+
+                // 라인 범위 검증
+                if (line > sf.Lines) return;
+                if (line == 1) sFlag.miswire = null;
+
+                // 카드/핀 표시용
+                int carda = ((pina - 1) / 64) + 1;
+                int cardb = ((pinb - 1) / 64) + 1;
+                string pinLabel = $"Pin{carda}.{pina}-{cardb}.{pinb}";
+
+                // 측정값 포맷
+                string sv = (fv > 1.0f) ? fv.ToString("F2") : fv.ToString("F3");
+
+                if (deviceType == 'C' || deviceType == 'c')
+                {
+                    if (resultCode != 0x36 && resultCode != 0x38) sv += "uF";
+                }
+
+                // ---- 결과 코드별 처리 ----
+                if (resultCode == 0x13)  // Open
+                {
+                    HandleOpenResult(pina, pinb, pinLabel);
+                }
+                else if (resultCode == 0x36 || resultCode == 0x38)  // Miswire
+                {
+                    HandleMiswireResult(resultCode, pinLabel);
+                }
+                else if (resultCode == 'P')  // Pass (0x50)
+                {
+                    HandlePassResult(pina, pinb, sv, line, deviceType);
+                }
+                else if (resultCode == 'F')  // Fail
+                {
+                    HandleFailResult(line, sv);
+                }
+
+                // 메시지 스크롤
+                if (txtMsg.Text != null)
+                {
+                    txtMsg.SelectionStart = txtMsg.Text.Length;
+                    txtMsg.ScrollToCaret();
+                }
             }
-            fv = Math.Abs(fv);
-
-            // 라인 범위 검증
-            if (line > sf.Lines) return;
-            if (line == 1) sFlag.miswire = null;
-
-            // 카드/핀 표시용
-            int carda = ((pina - 1) / 64) + 1;
-            int cardb = ((pinb - 1) / 64) + 1;
-            string pinLabel = $"Pin{carda}.{pina}-{cardb}.{pinb}";
-
-            // 측정값 포맷
-            string sv = (fv > 1.0f) ? fv.ToString("F2") : fv.ToString("F3");
-
-            if (deviceType == 'C' || deviceType == 'c')
+            catch (Exception ex)
             {
-                if (resultCode != 0x36 && resultCode != 0x38) sv += "uF";
-            }
-
-            // ---- 결과 코드별 처리 ----
-            if (resultCode == 0x13)  // Open
-            {
-                HandleOpenResult(pina, pinb, pinLabel);
-            }
-            else if (resultCode == 0x36 || resultCode == 0x38)  // Miswire
-            {
-                HandleMiswireResult(resultCode, pinLabel);
-            }
-            else if (resultCode == 'P')  // Pass (0x50)
-            {
-                HandlePassResult(pina, pinb, sv, line, deviceType);
-            }
-            else if (resultCode == 'F')  // Fail
-            {
-                HandleFailResult(line, sv);
-            }
-
-            // 메시지 스크롤
-            if (txtMsg.Text != null)
-            {
-                txtMsg.SelectionStart = txtMsg.Text.Length;
-                txtMsg.ScrollToCaret();
+                txtMsg.AppendText("\r\n" + ex.ToString());
             }
         }
 
