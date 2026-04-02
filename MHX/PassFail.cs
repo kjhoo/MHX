@@ -276,266 +276,143 @@ namespace MHX
                  player.Play();*/
         }
 
-        float fv;
-        int pinac, pinbc;
-        void ResltDisplay(Packet p)
-        {        //p.data[5] = device, [6] = error type, [7] = line, [8] = line, [9] = opin,   [10] = opin,  [11] = ipin, [12] = ipin, 
-            string ss, sv; bool list_in = false;
-            int pina, pinb, carda, cardb; byte m; int line;// short n;
-                                                           //   int pinac, pinbc;
+        // ============================================================
+        // OLV 기반 검사 결과 처리
+        // ============================================================
 
-            if (p.data[5] == 'D') ss = "D ";
-            else if ((p.data[5] == 'C') || (p.data[5] == 'c')) ss = "C ";
-            else if (p.data[5] == 'R') ss = "R ";
-            else if (p.data[5] == 'W') ss = "W ";
-            else ss = "W ";   //return;
-
-            m = 7;
-            line = p.data[m++]; line += p.data[m++] << 8;
-            pina = p.data[m++]; pina += p.data[m++] << 8;
-            pinb = p.data[m++]; pinb += p.data[m++] << 8;
-            //  float fv; 
-            int index = m;
-
-            carda = ((pina - 1) / 64) + 1; //pina = pina % 64;
-            cardb = ((pinb - 1) / 64) + 1; //pinb = pinb % 64;
-
-            fv = BitConverter.ToSingle(p.data, index);
-            if ((p.data[5] == 'C') || (p.data[5] == 'c'))
+        /// <summary>
+        /// 컴포넌트 리스트에서 절대 핀 번호로 매칭
+        /// 양방향: (A==pinA && B==pinB) || (A==pinB && B==pinA)
+        /// </summary>
+        private (int index, ComponentBase comp) FindComponentByPin(int pina, int pinb)
+        {
+            for (int i = 0; i < sf.components.Count; i++)
             {
-                if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) fv = fv * 1000000;
+                var comp = sf.components[i];
+                int pa = comp.AbsolutePinA;  // (FCard-1)*64 + (FPin-1)
+                int pb = comp.AbsolutePinB;  // (SCard-1)*64 + (SPin-1)
+
+                if ((pina == pa && pinb == pb) ||
+                    (pina == pb && pinb == pa))
+                {
+                    return (i, comp);
+                }
             }
-            fv = Math.Abs(fv);
-            if (line > sf.Lines)
+            return (-1, null);
+        }
+
+        /// <summary>
+        /// OLV에서 해당 인덱스 행을 선택하고 스크롤 (크로스 스레드 안전)
+        /// </summary>
+        private void OlvSelectAndScroll(int index)
+        {
+            if (olv.InvokeRequired)
             {
-                //   MessageBox.Show("Line Over Line is " + line.ToString());
+                olv.BeginInvoke((MethodInvoker)(() => OlvSelectAndScroll(index)));
                 return;
             }
+            if (index < 0 || index >= olv.GetItemCount()) return;
+            olv.EnsureVisible(index);
+            olv.SelectedIndex = index;
+            olv.Focus();
+        }
+
+        /// <summary>
+        /// 컴포넌트 결과를 업데이트하고 Description을 결과로 덮어쓴 뒤 OLV 화면 갱신
+        /// </summary>
+        private void UpdateComponentResult(ComponentBase comp, string result, string value)
+        {
+            comp.TestResult = result;
+            comp.MeasuredValue = value;
+
+            // Description을 결과 문자열로 덮어쓰기
+            comp.Description = string.IsNullOrEmpty(value)
+                ? result
+                : $"{result} {value}";
+
+            if (olv.InvokeRequired)
+                olv.BeginInvoke((MethodInvoker)(() => olv.RefreshObject(comp)));
+            else
+                olv.RefreshObject(comp);
+        }
+
+        /// <summary>
+        /// 검사 시작 전 모든 컴포넌트 결과 초기화
+        /// </summary>
+        private void ClearAllResults()
+        {
+            foreach (var comp in sf.components)
+                comp.ClearResult();
+
+            if (olv.InvokeRequired)
+                olv.BeginInvoke((MethodInvoker)(() => olv.RefreshObjects(sf.components)));
+            else
+                olv.RefreshObjects(sf.components);
+        }
+
+        /// <summary>
+        /// 검사 결과 패킷 수신 처리 (OLV 버전)
+        /// p.data: [5]=디바이스, [6]=결과코드, [7~8]=line, [9~10]=pinA, [11~12]=pinB, [13~16]=float
+        /// </summary>
+        void ResltDisplay(Packet p)
+        {
+            // 패킷 최소 길이 검증
+            if (p.data.Length < 17) return;
+
+            byte deviceType = p.data[5];   // 'W','C','R','D' 등
+            byte resultCode = p.data[6];   // 'P'=Pass, 'F'=Fail, 0x13=Open, 0x36/0x38=Miswire
+
+            // 패킷 파싱
+            int m = 7;
+            int line = p.data[m++] | (p.data[m++] << 8);
+            int pina = p.data[m++] | (p.data[m++] << 8);
+            int pinb = p.data[m++] | (p.data[m++] << 8);
+
+            float fv = BitConverter.ToSingle(p.data, m);
+
+            // Capacitor 단위 변환 (uF)
+            if (deviceType == 'C' || deviceType == 'c')
+            {
+                if (resultCode != 0x36 && resultCode != 0x38) fv *= 1_000_000;
+            }
+            fv = Math.Abs(fv);
+
+            // 라인 범위 검증
+            if (line > sf.Lines) return;
             if (line == 1) sFlag.miswire = null;
-            //   Tresult[line] = '1';   //  pass or fail
 
-            ss = "Pin";
-            ss += carda.ToString();
-            ss += '.';
-            ss += pina.ToString();
-            ss += "-";
-            ss += cardb.ToString();
-            ss += '.';
-            ss += pinb.ToString();
-            ss += " ";
+            // 카드/핀 표시용
+            int carda = ((pina - 1) / 64) + 1;
+            int cardb = ((pinb - 1) / 64) + 1;
+            string pinLabel = $"Pin{carda}.{pina}-{cardb}.{pinb}";
 
-            if (fv > 1.0f) sv = fv.ToString("F2");
-            else sv = fv.ToString("F3");
+            // 측정값 포맷
+            string sv = (fv > 1.0f) ? fv.ToString("F2") : fv.ToString("F3");
 
-            if ((p.data[5] == 'C') || (p.data[5] == 'c'))
+            if (deviceType == 'C' || deviceType == 'c')
             {
-                if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) sv += "uF";
-            }
-            else if ((p.data[5] == 'W') || (p.data[5] == 'w'))
-            {
-                //   if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) sv += "Ohm";
-            }
-            else if ((p.data[5] == 'R') || (p.data[5] == 'r'))
-            {
-                if ((p.data[6] != 0x36) && (p.data[6] != 0x38))
-                {
-                    float f = float.Parse(sv);
-                    //     if(f > 100000.0f) f =(f * 1.09f)*4.0f;   //봉림 사양   20240428
-                    //        if (f > 1000.0f) sv = (f / 1000).ToString("N2");// + "KOhm";
-                    //       if (f > 1000000.0f) sv = (f / 1000000).ToString("N2");// + "MOhm";
-                    //     else sv += "Ohm";
-                }
-
-            }
-            else if ((p.data[5] == 'D') || (p.data[5] == 'd'))
-            {
-                //   if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) sv += "Volt";
+                if (resultCode != 0x36 && resultCode != 0x38) sv += "uF";
             }
 
-            //  if (fv == 0) { sv = "Open "; txtRead.Text += ss + " Open"; }
-            //ss += sv;
-            if (p.data[6] == 0x13)    //  0x13:open
+            // ---- 결과 코드별 처리 ----
+            if (resultCode == 0x13)  // Open
             {
-              //  txtMsg.AppendText("\r\n" + " Open");
-              //  return;
-                carda = ((pina) / 64) + 1; //pina = pina % 64;
-                cardb = (((pinb - 1)) / 64) + 1; //pinb = pinb % 64;
-                for (int i = 0; i < dataGridView1.Rows.Count; i++)
-                {
-                    int a = Convert.ToInt32(dataGridView1[1, i].Value);
-                    pinac = (Convert.ToInt32(dataGridView1[2, i].Value)) + ((a - 1) * 64);
-                    int b = Convert.ToInt32(dataGridView1[6, i].Value);
-                    pinbc = (Convert.ToInt32(dataGridView1[7, i].Value)) + ((b - 1) * 64);
-
-                    if (((pina == (pinac - 1)) && (pinb == pinbc)) || ((pina == pinbc) && (pinb == (pinac - 1))))  // 20240428
-                    {
-                        try
-                        {
-                            //  dataGridView1.Columns["Result"].ValueType = typeof(string);
-                            //      if (namea == string.Empty) namea = "Card" + carda.ToString() + "." + (pina % 64).ToString();
-                            dataGridView1[15, i].Style.BackColor = System.Drawing.Color.Red;
-                            dataGridView1.Rows[i].Cells[15].Value = "Open";
-                            dataGridView1.Rows[i].Cells[16].Value = 0;
-                            dataGridView1.Focus();
-                            dataGridView1.CurrentCell = dataGridView1.Rows[i].Cells[16];
-                            dataGridView1.CurrentCell.Selected = true;
-                            txtMsg.AppendText("\r\n" + ss + " Open");
-                            //     Log(ss + " Open");
-                            txtMsg.SelectionStart = txtMsg.Text.Length;
-                            txtMsg.ScrollToCaret();
-                        }
-                        catch (Exception e)
-                        {
-                            txtMsg.AppendText("\r\n" + e.ToString());
-                        }
-
-                        //   logger.contents += ss + " Open" + "\r\n";
-
-                        string caa = carda.ToString(); string ap = ((pinac % 64)).ToString();
-                        string cab = cardb.ToString(); string bp = (((pinbc - 1) % 64) + 1).ToString();
-
-                        string logg = " ; Open ";// + "Card" + caa + "." + ap + " - Card" + cab + "." + bp;
-
-                        string namea = dataGridView1[0, i].Value?.ToString() ?? string.Empty;
-                        string nameb = dataGridView1[5, i].Value?.ToString() ?? string.Empty;
-
-                        if (namea != string.Empty) logg += namea;
-                        logg += " Card" + caa + "." + ap + " - ";
-                        if (nameb != string.Empty) logg += nameb;
-                        logg += " Card" + cab + "." + bp;
-
-                        //  logg = " ; Open " + "Card" + caa + "." + ap + " - Card" + cab + "." + bp;
-                        if (logger != null)
-                            logger.contents += logg;
-
-                        list_in = true;
-                        break;
-                    }
-                }
-
-                if (list_in == false)
-                {
-                    txtMsg.AppendText("\r\n" + ss + " Open");
-                    txtMsg.SelectionStart = txtMsg.Text.Length;
-                    txtMsg.ScrollToCaret();
-                }
-
+                HandleOpenResult(pina, pinb, pinLabel);
             }
-            else if ((p.data[6] == 0x36) || (p.data[6] == 0x38))  // miswire
+            else if (resultCode == 0x36 || resultCode == 0x38)  // Miswire
             {
-                if (p.data[6] == 0x38) { sFlag.miswire = null; txtMsg.Text = null; }
-
-                sFlag.miswire += ss + " Miswired;"; //"Ohm  Miswired;"; 
-                txtMsg.Text += ss;
-                txtMsg.AppendText("\r\nMiswired"); //("Ohm  Miswired\r\n");
-                                                   //   Tresult[line] = '0';
-                txtMsg.SelectionStart = txtMsg.Text.Length;
-                txtMsg.ScrollToCaret();
-
-                logger.contents += " " + sFlag.miswire;
-
-                //   Log(miswire);
+                HandleMiswireResult(resultCode, pinLabel);
             }
-            else if (p.data[6] == 'P')  //0x50
+            else if (resultCode == 'P')  // Pass (0x50)
             {
-               // txtMsg.AppendText("\r\n" + "Pass");  return;
-                //   txtMsg.Clear();
-                for (int i = 0; i < dataGridView1.Rows.Count; i++)
-                {
-                    pinac = Convert.ToInt32(dataGridView1[1, i].Value);
-                    pinac = (Convert.ToInt32(dataGridView1[2, i].Value)) + ((pinac - 1) * 64);
-
-                    pinbc = Convert.ToInt32(dataGridView1[6, i].Value);
-                    pinbc = (Convert.ToInt32(dataGridView1[7, i].Value)) + ((pinbc - 1) * 64);
-
-                    //   txtMsg.AppendText("\r\n" + pinac.ToString() + "--- " + pinbc.ToString());
-
-                    if (((pina == pinac) && (pinb == pinbc)) || ((pina == pinbc) && (pinb == pinac)))  // 20240428
-                    {
-                        sFlag.seq += 1;
-                        ///     testingCoordinate(i, seq);
-                        dataGridView1[15, i].Style.BackColor = System.Drawing.Color.Green;
-                        dataGridView1.Rows[i].Cells[15].Value = "Pass";
-                        try
-                        {
-                            if (chkViewWireOhm.Checked) dataGridView1.Rows[i].Cells[16].Value = sv;
-                            else if (p.data[5] == 'R') dataGridView1.Rows[i].Cells[16].Value = sv;
-                        }
-                        catch (Exception ex)
-                        {
-                            txtMsg.AppendText("\r\n" + ex.Message);
-                        }
-                        dataGridView1.CurrentCell = dataGridView1.Rows[i].Cells[16];
-                        dataGridView1.Focus();
-                        dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[15];
-                        dataGridView1.CurrentCell.Selected = true;
-
-                        txtMsg.SelectionStart = txtMsg.Text.Length;
-                        txtMsg.ScrollToCaret();
-                        break;
-                    }
-
-                }
-
-
-
-                if (sf.Lines > 10000)
-                {
-                    sFlag.seq += 1;
-                    //   testingCoordinate(line, seq);
-                    dataGridView1[15, line].Style.BackColor = System.Drawing.Color.Green;
-                    dataGridView1.Rows[line].Cells[15].Value = "Pass ";
-                    dataGridView1.Rows[line].Cells[16].Value = sv; //dataGridView1.Rows[line].Cells[15].Value = "ch";
-                    dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[16];
-                    dataGridView1.Focus();
-                    dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[15];
-                    dataGridView1.CurrentCell.Selected = true;
-                    //      Tresult[line] = '0';  //  pass='0'
-                }
-                //  dataGridView1.DefaultCellStyle.SelectionBackColor = new System.Drawing.Color();
+                HandlePassResult(pina, pinb, sv, line, deviceType);
             }
-            else if (p.data[6] == 'F')
+            else if (resultCode == 'F')  // Fail
             {
-                string NameA1 = string.Empty;
-                string NameB1 = string.Empty;
-                if (sf.Lines > 0)
-                {
-
-                    try
-                    {
-
-                        dataGridView1[15, line].Style.BackColor = System.Drawing.Color.Red;
-                        dataGridView1.Rows[line].Cells[15].Value = "Fail ";
-                        dataGridView1.Rows[line].Cells[16].Value = sv; //dataGridView1.Rows[line].Cells[15].Value = "ch";
-                        dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[16];
-                        dataGridView1.Focus();
-                        dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[15];
-                        dataGridView1.CurrentCell.Selected = true;
-
-                        DataGridViewCell cell = dataGridView1.Rows[line].Cells[0];
-
-                        if (cell.Value != null && !string.IsNullOrWhiteSpace(cell.Value.ToString()))
-                        {
-                            NameA1 = dataGridView1.Rows[line].Cells[0].Value?.ToString();
-                        }
-
-                        cell = dataGridView1.Rows[line].Cells[5];
-
-                        if (cell.Value != null && !string.IsNullOrWhiteSpace(cell.Value.ToString()))
-                        {
-                            NameB1 = dataGridView1.Rows[line].Cells[5].Value?.ToString();
-                        }
-
-                        sv += " " + NameA1 + " " + NameB1 + " ";
-                        logger.contents += " " + sv;
-                    }
-                    catch (Exception ex)
-                    {
-                        txtMsg.AppendText("\r\n" + ex.Message);
-                    }
-                }
-
+                HandleFailResult(line, sv);
             }
+
+            // 메시지 스크롤
             if (txtMsg.Text != null)
             {
                 txtMsg.SelectionStart = txtMsg.Text.Length;
@@ -543,100 +420,104 @@ namespace MHX
             }
         }
 
-
-
-        private void PassMessgae(Packet p)
+        /// <summary>Pass 결과 처리</summary>
+        private void HandlePassResult(int pina, int pinb, string sv, int line, byte deviceType)
         {
-            string ss, sv;
-            int pina, pinb, carda, cardb; byte m; int line;// short n;
-                                                           //   int pinac, pinbc;
+            var (idx, comp) = FindComponentByPin(pina, pinb);
 
-            if (p.data[5] != 'W') return;
-
-             ss = "W ";   //return;
-
-            m = 7;
-            line = p.data[m++]; line += p.data[m++] << 8;
-            pina = p.data[m++]; pina += p.data[m++] << 8;
-            pinb = p.data[m++]; pinb += p.data[m++] << 8;
-            //  float fv; 
-            int index = m;
-
-            carda = ((pina - 1) / 64) + 1; //pina = pina % 64;
-            cardb = ((pinb - 1) / 64) + 1; //pinb = pinb % 64;
-
-            fv = BitConverter.ToSingle(p.data, index);
-            if ((p.data[5] == 'C') || (p.data[5] == 'c'))
+            if (comp != null)
             {
-                if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) fv = fv * 1000000;
-            }
-            fv = Math.Abs(fv);
-            if (line > sf.Lines)
-            {
-                //   MessageBox.Show("Line Over Line is " + line.ToString());
-                return;
-            }
-            if (line == 1) sFlag.miswire = null;
-            //   Tresult[line] = '1';   //  pass or fail
+                sFlag.seq += 1;
 
-            ss = "Pin";
-            ss += carda.ToString();
-            ss += '.';
-            ss += pina.ToString();
-            ss += "-";
-            ss += cardb.ToString();
-            ss += '.';
-            ss += pinb.ToString();
-            ss += " ";
-
-            if (fv > 1.0f) sv = fv.ToString("F2");
-            else sv = fv.ToString("F3");
-
-            if ((p.data[5] == 'W') || (p.data[5] == 'w'))
-            {
-                //   if ((p.data[6] != 0x36) && (p.data[6] != 0x38)) sv += "Ohm";
-            }
-
-            if (p.data[6] == 'P')  //0x50
-            {
-                // txtMsg.AppendText("\r\n" + "Pass");  return;
-                //   txtMsg.Clear();
-                for (int i = 0; i < dataGridView1.Rows.Count; i++)
+                string valueStr = "";
+                try
                 {
-                    pinac = Convert.ToInt32(dataGridView1[1, i].Value);
-                    pinac = (Convert.ToInt32(dataGridView1[2, i].Value)) + ((pinac - 1) * 64);
-
-                    pinbc = Convert.ToInt32(dataGridView1[6, i].Value);
-                    pinbc = (Convert.ToInt32(dataGridView1[7, i].Value)) + ((pinbc - 1) * 64);
-
-                    //   txtMsg.AppendText("\r\n" + pinac.ToString() + "--- " + pinbc.ToString());
-
-                    if (((pina == pinac) && (pinb == pinbc)) || ((pina == pinbc) && (pinb == pinac)))  // 20240428
-                    {
-                        sFlag.seq += 1;
-                        ///     testingCoordinate(i, seq);
-                        dataGridView1[15, i].Style.BackColor = System.Drawing.Color.Green;
-                        dataGridView1.Rows[i].Cells[15].Value = "Pass";
-                        try
-                        {
-                            if (chkViewWireOhm.Checked) dataGridView1.Rows[i].Cells[16].Value = sv;
-                            else if (p.data[5] == 'R') dataGridView1.Rows[i].Cells[16].Value = sv;
-                        }
-                        catch (Exception ex)
-                        {
-                            txtMsg.AppendText("\r\n" + ex.Message);
-                        }
-                        dataGridView1.CurrentCell = dataGridView1.Rows[i].Cells[16];
-                        dataGridView1.Focus();
-                        dataGridView1.CurrentCell = dataGridView1.Rows[line].Cells[15];
-                        dataGridView1.CurrentCell.Selected = true;
-
-                        txtMsg.SelectionStart = txtMsg.Text.Length;
-                        txtMsg.ScrollToCaret();
-                        break;
-                    }
-
+                    if (chkViewWireOhm.Checked || deviceType == 'R')
+                        valueStr = sv;
                 }
+                catch (Exception ex)
+                {
+                    txtMsg.AppendText("\r\n" + ex.Message);
+                }
+
+                UpdateComponentResult(comp, "Pass", valueStr);
+                OlvSelectAndScroll(idx);
+            }
+
+            // 10000 라인 초과 시 line 인덱스 기반 직접 처리
+            if (sf.Lines > 10000 && line < sf.components.Count)
+            {
+                sFlag.seq += 1;
+                var lineComp = sf.components[line];
+                UpdateComponentResult(lineComp, "Pass", sv);
+                OlvSelectAndScroll(line);
+            }
+        }
+
+        /// <summary>Open 결과 처리</summary>
+        private void HandleOpenResult(int pina, int pinb, string pinLabel)
+        {
+            var (idx, comp) = FindComponentByPin(pina, pinb);
+
+            if (comp != null)
+            {
+                try
+                {
+                    UpdateComponentResult(comp, "Open", "0");
+                    OlvSelectAndScroll(idx);
+                    txtMsg.AppendText("\r\n" + pinLabel + " Open");
+                }
+                catch (Exception ex)
+                {
+                    txtMsg.AppendText("\r\n" + ex.ToString());
+                }
+
+                // 로그 기록
+                string logg = $" ; Open {comp.Name} {comp.FCard}-{comp.FPin} - {comp.SCard}-{comp.SPin}";
+                if (logger != null)
+                    logger.contents += logg;
+            }
+            else
+            {
+                txtMsg.AppendText("\r\n" + pinLabel + " Open");
+            }
+        }
+
+        /// <summary>Miswire 결과 처리</summary>
+        private void HandleMiswireResult(byte resultCode, string pinLabel)
+        {
+            if (resultCode == 0x38)
+            {
+                sFlag.miswire = null;
+                txtMsg.Text = null;
+            }
+
+            sFlag.miswire += pinLabel + " Miswired;";
+            txtMsg.Text += pinLabel;
+            txtMsg.AppendText("\r\nMiswired");
+
+            if (logger != null)
+                logger.contents += " " + sFlag.miswire;
+        }
+
+        /// <summary>Fail 결과 처리</summary>
+        private void HandleFailResult(int line, string sv)
+        {
+            if (sf.Lines <= 0 || line >= sf.components.Count) return;
+
+            try
+            {
+                var comp = sf.components[line];
+                UpdateComponentResult(comp, "Fail", sv);
+                OlvSelectAndScroll(line);
+
+                string logValue = sv + " " + comp.Name;
+                if (logger != null)
+                    logger.contents += " " + logValue;
+            }
+            catch (Exception ex)
+            {
+                txtMsg.AppendText("\r\n" + ex.Message);
             }
         }
 

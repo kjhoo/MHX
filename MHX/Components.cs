@@ -107,6 +107,30 @@ namespace MHX
             olv.Visible = false;
             olv.SelectedIndexChanged += Olv_SelectedIndexChanged;
 
+            // 결과에 따른 행 색상 지정
+            olv.FormatRow += (sender, e) =>
+            {
+                if (e.Model is ComponentBase comp)
+                {
+                    switch (comp.TestResult)
+                    {
+                        case "Pass":
+                            e.Item.BackColor = System.Drawing.Color.Green;
+                            e.Item.ForeColor = System.Drawing.Color.White;
+                            break;
+                        case "Fail":
+                        case "Open":
+                            e.Item.BackColor = System.Drawing.Color.Red;
+                            e.Item.ForeColor = System.Drawing.Color.White;
+                            break;
+                        default:
+                            e.Item.BackColor = System.Drawing.Color.White;
+                            e.Item.ForeColor = System.Drawing.Color.Black;
+                            break;
+                    }
+                }
+            };
+
             grpComponent = new GroupBox();
             grpComponent.Height = 400;
             grpComponent.Dock = DockStyle.Top;
@@ -1113,6 +1137,22 @@ namespace MHX
         public byte Tolerance { get; set; } = 2;
 
         public string Description { get; set; } = "";
+
+        // ---- 검사 결과 속성 ----
+        /// <summary>검사 결과 ("Pass", "Fail", "Open", "" 등)</summary>
+        public string TestResult { get; set; } = "";
+
+        /// <summary>측정값 문자열</summary>
+        public string MeasuredValue { get; set; } = "";
+
+        /// <summary>결과 초기화 — Description을 원래 스펙 설명으로 복원</summary>
+        public void ClearResult() { TestResult = ""; MeasuredValue = ""; Description = BuildDescription(); }
+
+        /// <summary>Point A 절대 핀 번호. 예) 1-32 → 31, 2-32 → 95</summary>
+        public int AbsolutePinA => (FCard - 1) * 64 + (FPin - 1);
+
+        /// <summary>Point B 절대 핀 번호</summary>
+        public int AbsolutePinB => (SCard - 1) * 64 + (SPin - 1);
 
         public virtual string BuildDescription()
             => $"{ComponentType} {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol)";

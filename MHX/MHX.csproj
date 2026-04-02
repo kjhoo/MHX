@@ -22,8 +22,15 @@
   </ItemGroup>
 
   <ItemGroup>
+<<<<<<< HEAD
     <None Remove="Components.cs_" />
     <None Remove="Form1.cs_" />
+=======
+    <None Remove="Components.csBak" />
+    <None Remove="Components.cs_" />
+    <None Remove="Form1.cs_" />
+    <None Remove="PassFail.cs_" />
+>>>>>>> f8126bc (수정)
   </ItemGroup>
 
   <ItemGroup>
