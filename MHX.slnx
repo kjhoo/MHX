@@ -1,3 +1,14 @@
 <Solution>
-  <Project Path="MHX/MHX.csproj" />
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="../HT300MSetup/HT300MSetup.vdproj" Type="Installer">
+    <Build />
+  </Project>
+  <Project Path="MHX/MHX.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="Release|x86" Project="x64" />
+  </Project>
 </Solution>

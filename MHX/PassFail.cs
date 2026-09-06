@@ -68,8 +68,8 @@ namespace MHX
 
             try
             {
-                if (logger != null)
-                    logger.contents = GetColumnValuesFromModel<ComponentBase>(olv, x => x.Name, sf.Lines);
+            //    if (logger != null)
+             //       logger.contents = GetColumnValuesFromModel<ComponentBase>(olv, x => x.Name, sf.Lines);
                 // logger.contents = GetColumnValuesAsString(olv, 16, sf.Lines);
 
                 sf.countTotal += 1;
@@ -77,7 +77,7 @@ namespace MHX
                 sf.cumulativeQty += 1;
                 txtTCount.Text = sf.countTotal.ToString();
                 txtPCount.Text = Convert.ToString(sf.countPass);
-                //    txtAllCount.Text = sf.cumulativeQty.ToString();
+                txtAllCount.Text = sf.cumulativeQty.ToString();
 
                 txtMsg.AppendText("\r\nPass"); //sReport.strResult[sReport.TCount] += " Pass";
                                                // txtMsg.Text += "\r\n";
@@ -99,6 +99,7 @@ namespace MHX
                 //   string imagePath = Path.Combine(Application.StartupPath, @"ok.jpg");
                 //   picStep.Load(imagePath);
                 PicLoad("ok.jpg");
+                AppendTextSafetxtMsgErr("Pass");
 
                 picProduct.SizeMode = PictureBoxSizeMode.StretchImage;
 
@@ -143,7 +144,7 @@ namespace MHX
 
         private void PicLoad(string fileName)
         {
-            string imagePath = Path.Combine(System.Windows.Forms.Application.StartupPath, fileName);
+            string imagePath = System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath, fileName);
             if (File.Exists(imagePath))
             {
                 try
@@ -222,21 +223,21 @@ namespace MHX
                 //  string imagePath = Path.Combine(Application.StartupPath, @"fail.jpg");
                 //      picStep.Load(imagePath);
                 PicLoad("fail.jpg");
+             //   AppendTextSafetxtMsgErr("Fail");
 
 
                 //  picStep.Load(Path.Combine(Environment.GetEnvironmentVariable("SystemDrive"), @"PinToPIn\HT300NX\Data\fail.jpg"));
                 picProduct.SizeMode = PictureBoxSizeMode.StretchImage;
-
                 SendSmrxSig(htype.FINISH);
 
-
                 //    TH9310FileStop();
-
-
                 try
                 {
-                    loggerContents();
-                    LoggerPassFail("Fail", true);
+                    if (logger != null)
+                    {
+                        LoggerContents(olv);
+                        LoggerPassFail("Fail", true);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -371,6 +372,8 @@ namespace MHX
                 int pina = p.data[m++] | (p.data[m++] << 8);
                 int pinb = p.data[m++] | (p.data[m++] << 8);
 
+
+
                 float fv = BitConverter.ToSingle(p.data, m);
 
                 // Capacitor 단위 변환 (uF)
@@ -399,20 +402,24 @@ namespace MHX
 
                 // ---- 결과 코드별 처리 ----
                 if (resultCode == 0x13)  // Open
-                {
+                {   
                     HandleOpenResult(pina, pinb, pinLabel);
                 }
-                else if (resultCode == 0x36 || resultCode == 0x38)  // Miswire
+                else if (resultCode == 0x35 || resultCode == 0x36 || resultCode == 0x38)  // Miswire
                 {
                     HandleMiswireResult(resultCode, pinLabel);
                 }
                 else if (resultCode == 'P')  // Pass (0x50)
                 {
-                    HandlePassResult(pina, pinb, sv, line, deviceType);
+                    HandlePassResult(pina, pinb, sv, line, pinLabel,deviceType);
                 }
                 else if (resultCode == 'F')  // Fail
                 {
                     HandleFailResult(line, sv);
+                }
+                else if (resultCode == 0x1C)  // Fail
+                {
+                    HandlePassResult(pina, pinb, sv, line, pinLabel,deviceType);
                 }
 
                 // 메시지 스크롤
@@ -429,7 +436,7 @@ namespace MHX
         }
 
         /// <summary>Pass 결과 처리</summary>
-        private void HandlePassResult(int pina, int pinb, string sv, int line, byte deviceType)
+        private void HandlePassResult(int pina, int pinb, string sv, int line,  string pinLabel,byte deviceType)
         {
             var (idx, comp) = FindComponentByPin(pina, pinb);
 
@@ -440,7 +447,7 @@ namespace MHX
                 string valueStr = "";
                 try
                 {
-                    if (chkViewWireOhm.Checked || deviceType == 'R')
+                    if (chkViewWireOhm.Checked || deviceType == 'R' || deviceType == 'T')
                         valueStr = sv;
                 }
                 catch (Exception ex)
@@ -448,8 +455,22 @@ namespace MHX
                     txtMsg.AppendText("\r\n" + ex.Message);
                 }
 
-                UpdateComponentResult(comp, "Pass", valueStr);
-                OlvSelectAndScroll(idx);
+                try
+                {
+                    //    AppendTextSafetxtMsgErr("Pass " + pinLabel);
+#if DEBUG1
+                    AppendTextSafe("\r\n Pass " + pina.ToString() + ":" + pinb.ToString());
+#endif
+                }
+                catch (Exception ex)
+                {
+                    txtMsg.AppendText("\r\n" + ex.ToString());
+                }
+
+
+
+                //    UpdateComponentResult(comp, "Pass", valueStr);
+                //    OlvSelectAndScroll(idx);
             }
 
             // 10000 라인 초과 시 line 인덱스 기반 직접 처리
@@ -471,9 +492,11 @@ namespace MHX
             {
                 try
                 {
-                    UpdateComponentResult(comp, "Open", "0");
-                    OlvSelectAndScroll(idx);
-                    txtMsg.AppendText("\r\n" + pinLabel + " Open");
+
+                 //   UpdateComponentResult(comp, "Open", "0");
+                 //   OlvSelectAndScroll(idx);
+                 //   AppendTextSafe("\r\n" + pinLabel + " Open");
+                    AppendTextSafetxtMsgErr(" Open " +pinLabel);
                 }
                 catch (Exception ex)
                 {
@@ -487,7 +510,7 @@ namespace MHX
             }
             else
             {
-                txtMsg.AppendText("\r\n" + pinLabel + " Open");
+                txtMsg.AppendText("\r\nOpen " + pinLabel);
             }
         }
 
@@ -500,9 +523,18 @@ namespace MHX
                 txtMsg.Text = null;
             }
 
+            try
+            {
+                AppendTextSafetxtMsgErr("Miswired " + pinLabel);
+            }
+            catch (Exception ex)
+            {
+                txtMsg.AppendText("\r\n" + ex.ToString());
+            }
+
             sFlag.miswire += pinLabel + " Miswired;";
-            txtMsg.Text += pinLabel;
-            txtMsg.AppendText("\r\nMiswired");
+
+            AppendTextSafe("\r\nMiswired " + pinLabel);
 
             if (logger != null)
                 logger.contents += " " + sFlag.miswire;
@@ -516,8 +548,8 @@ namespace MHX
             try
             {
                 var comp = sf.components[line];
-                UpdateComponentResult(comp, "Fail", sv);
-                OlvSelectAndScroll(line);
+                AppendTextSafe("\r\n Fail" + line.ToString() + ":" + sv);
+             //   AppendTextSafetxtMsgErr("Fail" );
 
                 string logValue = sv + " " + comp.Name;
                 if (logger != null)

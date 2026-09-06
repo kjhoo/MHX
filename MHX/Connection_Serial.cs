@@ -333,8 +333,9 @@ namespace MHX
                         if (IsChecksumValid(currentPacket.data, currentPacket.len))
                         {
                             EnqueuePacket(currentPacket);
-
-                            hexViewSendEventDevRec(currentPacket.data, currentPacket.len);
+#if DEBUG1
+                    //        hexViewSendEventDevRec(currentPacket.data, currentPacket.len);
+#endif
                             //txtHexSendMessage(currentPacket.data, currentPacket.len);
                         }
 

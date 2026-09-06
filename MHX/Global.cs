@@ -26,7 +26,7 @@ namespace MHX
             string str;
             txtMsg.Invoke(new MethodInvoker(delegate ()
             {
-//#if DEBUG1
+#if DEBUG1
                 str = "";
                 txtMsg.AppendText("\r\n");
                 DateTime currentTime = DateTime.Now;
@@ -39,7 +39,7 @@ namespace MHX
                 txtMsg.AppendText(str);
                 txtMsg.Focus();
                 txtMsg.Update();
-//#endif
+#endif
             }));
         }
 

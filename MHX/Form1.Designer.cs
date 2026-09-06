@@ -29,11 +29,14 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             toolStrip1 = new ToolStrip();
             splitterTop = new Splitter();
             stMainStatus = new StatusStrip();
             splitterBottom = new Splitter();
             splitContainerAA = new SplitContainer();
+            textBox5 = new TextBox();
+            txtAllCount = new TextBox();
             textBox16 = new TextBox();
             textBox13 = new TextBox();
             textBox14 = new TextBox();
@@ -62,6 +65,7 @@
             picProduct = new PictureBox();
             splitComponent = new SplitContainer();
             grpSetting = new GroupBox();
+            groupBox4 = new GroupBox();
             chkuseHV32 = new CheckBox();
             chkSequence = new CheckBox();
             grpBarcode = new GroupBox();
@@ -112,6 +116,7 @@
             rdStartModeManual = new RadioButton();
             rdStartModeAuto = new RadioButton();
             tmCommTimer = new System.Windows.Forms.Timer(components);
+            chkResultView = new CheckBox();
             ((System.ComponentModel.ISupportInitialize)splitContainerAA).BeginInit();
             splitContainerAA.Panel1.SuspendLayout();
             splitContainerAA.Panel2.SuspendLayout();
@@ -183,6 +188,8 @@
             // 
             // splitContainerAA.Panel1
             // 
+            splitContainerAA.Panel1.Controls.Add(textBox5);
+            splitContainerAA.Panel1.Controls.Add(txtAllCount);
             splitContainerAA.Panel1.Controls.Add(textBox16);
             splitContainerAA.Panel1.Controls.Add(textBox13);
             splitContainerAA.Panel1.Controls.Add(textBox14);
@@ -209,66 +216,83 @@
             splitContainerAA.SplitterDistance = 295;
             splitContainerAA.TabIndex = 5;
             // 
+            // textBox5
+            // 
+            textBox5.Location = new Point(12, 181);
+            textBox5.Name = "textBox5";
+            textBox5.ReadOnly = true;
+            textBox5.Size = new Size(107, 23);
+            textBox5.TabIndex = 32;
+            textBox5.Text = "Cumulative Qty";
+            // 
+            // txtAllCount
+            // 
+            txtAllCount.Location = new Point(149, 181);
+            txtAllCount.Name = "txtAllCount";
+            txtAllCount.Size = new Size(133, 23);
+            txtAllCount.TabIndex = 31;
+            // 
             // textBox16
             // 
-            textBox16.Location = new Point(26, 210);
+            textBox16.Location = new Point(12, 152);
             textBox16.Name = "textBox16";
             textBox16.ReadOnly = true;
-            textBox16.Size = new Size(100, 23);
+            textBox16.Size = new Size(107, 23);
             textBox16.TabIndex = 30;
             textBox16.Text = "FCount";
             // 
             // textBox13
             // 
-            textBox13.Location = new Point(19, 171);
+            textBox13.Location = new Point(12, 123);
             textBox13.Name = "textBox13";
             textBox13.ReadOnly = true;
-            textBox13.Size = new Size(100, 23);
+            textBox13.Size = new Size(107, 23);
             textBox13.TabIndex = 29;
             textBox13.Text = "PCount";
             // 
             // textBox14
             // 
-            textBox14.Location = new Point(19, 147);
+            textBox14.Location = new Point(12, 210);
             textBox14.Name = "textBox14";
             textBox14.ReadOnly = true;
-            textBox14.Size = new Size(100, 23);
+            textBox14.Size = new Size(107, 23);
             textBox14.TabIndex = 28;
             textBox14.Text = "TCount";
+            textBox14.Visible = false;
             // 
             // textBox8
             // 
-            textBox8.Location = new Point(19, 109);
+            textBox8.Location = new Point(12, 101);
             textBox8.Name = "textBox8";
             textBox8.ReadOnly = true;
-            textBox8.Size = new Size(100, 23);
+            textBox8.Size = new Size(107, 23);
             textBox8.TabIndex = 27;
             textBox8.Text = "Points";
             // 
             // lblLines
             // 
-            lblLines.Location = new Point(19, 85);
+            lblLines.Location = new Point(12, 72);
             lblLines.Name = "lblLines";
             lblLines.ReadOnly = true;
-            lblLines.Size = new Size(100, 23);
+            lblLines.Size = new Size(107, 23);
             lblLines.TabIndex = 26;
             lblLines.Text = "Lines";
             // 
             // lblPartNumber
             // 
-            lblPartNumber.Location = new Point(19, 46);
+            lblPartNumber.Location = new Point(12, 46);
             lblPartNumber.Name = "lblPartNumber";
             lblPartNumber.ReadOnly = true;
-            lblPartNumber.Size = new Size(100, 23);
+            lblPartNumber.Size = new Size(107, 23);
             lblPartNumber.TabIndex = 25;
             lblPartNumber.Text = "PartNumber";
             // 
             // lblPartName
             // 
-            lblPartName.Location = new Point(19, 22);
+            lblPartName.Location = new Point(12, 20);
             lblPartName.Name = "lblPartName";
             lblPartName.ReadOnly = true;
-            lblPartName.Size = new Size(100, 23);
+            lblPartName.Size = new Size(107, 23);
             lblPartName.TabIndex = 24;
             lblPartName.Text = "PartName";
             // 
@@ -293,53 +317,55 @@
             // 
             // txtFCount
             // 
-            txtFCount.Location = new Point(149, 210);
+            txtFCount.Location = new Point(149, 152);
             txtFCount.Name = "txtFCount";
-            txtFCount.Size = new Size(100, 23);
+            txtFCount.Size = new Size(133, 23);
             txtFCount.TabIndex = 23;
             // 
             // txtPCount
             // 
-            txtPCount.Location = new Point(149, 176);
+            txtPCount.Location = new Point(149, 123);
             txtPCount.Name = "txtPCount";
-            txtPCount.Size = new Size(100, 23);
+            txtPCount.Size = new Size(133, 23);
             txtPCount.TabIndex = 22;
             // 
             // txtTCount
             // 
-            txtTCount.Location = new Point(149, 147);
+            txtTCount.Location = new Point(149, 210);
             txtTCount.Name = "txtTCount";
-            txtTCount.Size = new Size(100, 23);
+            txtTCount.Size = new Size(133, 23);
             txtTCount.TabIndex = 21;
+            txtTCount.Visible = false;
             // 
             // txtPoints
             // 
-            txtPoints.Location = new Point(149, 114);
+            txtPoints.Location = new Point(149, 101);
             txtPoints.Name = "txtPoints";
-            txtPoints.Size = new Size(100, 23);
+            txtPoints.Size = new Size(133, 23);
             txtPoints.TabIndex = 20;
             // 
             // txtLines
             // 
-            txtLines.Location = new Point(149, 85);
+            txtLines.Location = new Point(149, 72);
             txtLines.Name = "txtLines";
-            txtLines.Size = new Size(100, 23);
+            txtLines.Size = new Size(133, 23);
             txtLines.TabIndex = 19;
             // 
             // txtPartNumber
             // 
-            txtPartNumber.Location = new Point(149, 51);
+            txtPartNumber.Location = new Point(149, 46);
             txtPartNumber.Name = "txtPartNumber";
-            txtPartNumber.Size = new Size(100, 23);
+            txtPartNumber.Size = new Size(133, 23);
             txtPartNumber.TabIndex = 18;
             // 
             // txtPartName
             // 
             txtPartName.AcceptsReturn = true;
-            txtPartName.Location = new Point(149, 22);
+            txtPartName.Location = new Point(149, 20);
             txtPartName.Name = "txtPartName";
-            txtPartName.Size = new Size(100, 23);
+            txtPartName.Size = new Size(133, 23);
             txtPartName.TabIndex = 17;
+            txtPartName.MouseDoubleClick += txtPartName_MouseDoubleClick;
             // 
             // groupBox1
             // 
@@ -454,6 +480,8 @@
             // 
             // grpSetting
             // 
+            grpSetting.Controls.Add(chkResultView);
+            grpSetting.Controls.Add(groupBox4);
             grpSetting.Controls.Add(chkuseHV32);
             grpSetting.Controls.Add(chkSequence);
             grpSetting.Controls.Add(grpBarcode);
@@ -463,12 +491,21 @@
             grpSetting.Controls.Add(grpTestMode);
             grpSetting.Controls.Add(grpTimer);
             grpSetting.Controls.Add(grpStartMode);
-            grpSetting.Dock = DockStyle.Fill;
+            grpSetting.Dock = DockStyle.Top;
             grpSetting.Location = new Point(0, 0);
             grpSetting.Name = "grpSetting";
             grpSetting.Size = new Size(953, 796);
             grpSetting.TabIndex = 0;
             grpSetting.TabStop = false;
+            // 
+            // groupBox4
+            // 
+            groupBox4.Location = new Point(520, 143);
+            groupBox4.Name = "groupBox4";
+            groupBox4.Size = new Size(393, 222);
+            groupBox4.TabIndex = 12;
+            groupBox4.TabStop = false;
+            groupBox4.Text = "groupBox4";
             // 
             // chkuseHV32
             // 
@@ -974,6 +1011,17 @@
             tmCommTimer.Interval = 50;
             tmCommTimer.Tick += tmCommTimer_Tick;
             // 
+            // chkResultView
+            // 
+            chkResultView.AutoSize = true;
+            chkResultView.Location = new Point(533, 594);
+            chkResultView.Name = "chkResultView";
+            chkResultView.Size = new Size(84, 19);
+            chkResultView.TabIndex = 13;
+            chkResultView.Text = "checkBox1";
+            chkResultView.UseVisualStyleBackColor = true;
+            chkResultView.CheckedChanged += chkResultView_CheckedChanged;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
@@ -984,6 +1032,7 @@
             Controls.Add(stMainStatus);
             Controls.Add(splitterTop);
             Controls.Add(toolStrip1);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form1";
             Text = " ";
             Activated += Form1_Activated;
@@ -1112,10 +1161,14 @@
         private CheckBox chkuseHV32;
         private TextBox textBox16;
         private TextBox textBox13;
-        private TextBox textBox14;
         private TextBox textBox8;
         private TextBox lblLines;
         private TextBox lblPartNumber;
         private TextBox lblPartName;
+        private TextBox txtAllCount;
+        private TextBox textBox5;
+        private TextBox textBox14;
+        private GroupBox groupBox4;
+        private CheckBox chkResultView;
     }
 }

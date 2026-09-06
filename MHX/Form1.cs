@@ -12,9 +12,11 @@ using System;
 using System.Data;
 using System.Drawing;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
 
+using static HT300Cortex.Form1;
 using static MHX.Form1;
 namespace MHX
 {
@@ -33,15 +35,14 @@ namespace MHX
         private ToolStripStatusLabel excelProgressLabel;
 
         private ToolStripStatusLabel tssStatusText;
+        private ToolStripStatusLabel spacerLabel2;
 
         private readonly SaveFileDialog saveFileDialog1 = new SaveFileDialog();
         private readonly OpenFileDialog openFileDialog1 = new OpenFileDialog();
 
         private TextBox txtMsg;
-        //    private TextBox txtDev;
 
         private readonly ToolStripComboBox cmbViewItem = new ToolStripComboBox();
-
 
         private readonly ToolStripComboBox cmbLanguge = new ToolStripComboBox();
 
@@ -65,6 +66,7 @@ namespace MHX
         private readonly string systemDrive;
 
         private ToolStripProgressBar tsProgressBar;
+        private Action<string> _updateErrorTextDelegate;
 
         string pgmName = "MRX 1.0.19";
         string title = "MRX 1.0.19";
@@ -74,15 +76,15 @@ namespace MHX
         public Form1()
         {
             InitializeComponent();
-
             systemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
-
             InitStatusProgressBar();
 
             tssStatusText = new ToolStripStatusLabel { Text = "Ready" };
             spacerLabel = new ToolStripStatusLabel { Spring = true };
+            spacerLabel2 = new ToolStripStatusLabel { Spring = true, Text = "Ready" };
             stMainStatus.Items.Add(tssStatusText);
             stMainStatus.Items.Add(spacerLabel);
+            stMainStatus.Items.Add(spacerLabel2);
 
             // Excel Import/Export Progress (대용량 대응)
             excelProgressLabel = new ToolStripStatusLabel { Text = "", Visible = false };
@@ -139,7 +141,41 @@ namespace MHX
             RefreshSerialPorts();
             InitSerialPort();
         }
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            comm.PacketSendEvent += new TxRxPacketEvent(RXProc);
+            comm.DataSendStringEvent += new DataGetEventHandler(commDataAction);
+            comm.ConnectionStarted += new DataGetEventHandler(ConnectionStarted);
+            // 왼쪽 여백을 채울 Label (스프링)
+            spacerLabel = new ToolStripStatusLabel();
+            spacerLabel.Spring = true; // 이게 핵심!
+            stMainStatus.Items.Add(spacerLabel);
+            // 오른쪽에 표시할 LED 상태 Label
+            ledStatusLabelHV32 = new ToolStripStatusLabel();
+            ledStatusLabelHV32.Image = Properties.Resources.ledred;
+            ledStatusLabelHV32.Text = "HV32";
+            ledStatusLabelHV32.ImageAlign = ContentAlignment.MiddleLeft;
+            ledStatusLabelHV32.TextAlign = ContentAlignment.MiddleRight;
+            //  stMainStatus.Items.Add(ledStatusLabelHV32);
 
+            // 오른쪽에 표시할 LED 상태 Label
+            ledStatusLabelMrx = new ToolStripStatusLabel();
+            ledStatusLabelMrx.Image = Properties.Resources.ledred;
+            ledStatusLabelMrx.Text = "Mrx";
+            ledStatusLabelMrx.ImageAlign = ContentAlignment.MiddleLeft;
+            ledStatusLabelMrx.TextAlign = ContentAlignment.MiddleRight;
+            stMainStatus.Items.Add(ledStatusLabelMrx);
+
+
+            LoadIni();
+
+            Usermode();
+
+#if DEBUG1
+            ProcDev();
+#endif
+
+        }
         int lcount;
         private void BtnLearn_Click(object? sender, EventArgs e)
         {
@@ -198,7 +234,7 @@ namespace MHX
                 Comsend(wdata, length);
                 AppendTextSafe("\r\nButton Learn" + lcount.ToString());
                 lcount++;
-                sFlag.msgrflag = false;
+                //  sFlag.msgrflag = false;
                 setTimer_Response();
                 sFlag.learnflag = true;
                 sNETDATA.CurrentIndex = 0;
@@ -238,6 +274,38 @@ namespace MHX
             }
         }
 
+        private void BtnStop_Click(object? sender, EventArgs e)
+        {
+            byte[] wdata = new byte[20];
+            byte chksum = 0;
+            int length = 0, k;
+
+            wdata[length++] = 0xAA;
+            wdata[length++] = 0x53;
+            wdata[length++] = htype.STOP;
+            wdata[length++] = 0;
+            wdata[length++] = 0;
+            //   wdata[length++] = 0;
+            //   wdata[length++] = 0;
+            wdata[length++] = 0;
+            wdata[length++] = 0;
+            wdata[length++] = chksum;
+
+            wdata[3] = (byte)(length >> 0);
+            wdata[4] = (byte)(length >> 8);
+            //     wdata[5] = (byte)(length >> 16);
+            //     wdata[6] = (byte)(length >> 24);
+
+            for (k = 0; k < length - 1; k++) { chksum ^= wdata[k]; }
+            wdata[length - 1] = chksum;
+
+            // comm.Send(wdata, length);  //  FT_Write(wdata, 9);
+            Comsend(wdata, length);
+            LoggerSelf.Info("Stop is pressed");
+            sFlag.learnflag = false;
+        }
+
+
         private void CmbLanguge_SelectedIndexChanged(object? sender, EventArgs e)
         {
 
@@ -254,42 +322,11 @@ namespace MHX
             else
             {
                 txtMsg.Text = "USB Disconnected";
+                spacerLabel2.Text = "USB Disconnected";
             }
         }
 
-        private void Form1_Load(object sender, EventArgs e)
-        {
-            comm.PacketSendEvent += new TxRxPacketEvent(RXProc);
-            comm.DataSendStringEvent += new DataGetEventHandler(commDataAction);
-            comm.ConnectionStarted += new DataGetEventHandler(ConnectionStarted);
-            //    comm.hexViewSendEventDevRec += new 
 
-
-            // 왼쪽 여백을 채울 Label (스프링)
-            spacerLabel = new ToolStripStatusLabel();
-            spacerLabel.Spring = true; // 이게 핵심!
-            stMainStatus.Items.Add(spacerLabel);
-
-            // 오른쪽에 표시할 LED 상태 Label
-            ledStatusLabelHV32 = new ToolStripStatusLabel();
-            ledStatusLabelHV32.Image = Properties.Resources.ledred;
-            ledStatusLabelHV32.Text = "HV32";
-            ledStatusLabelHV32.ImageAlign = ContentAlignment.MiddleLeft;
-            ledStatusLabelHV32.TextAlign = ContentAlignment.MiddleRight;
-
-            stMainStatus.Items.Add(ledStatusLabelHV32);
-
-
-            // 오른쪽에 표시할 LED 상태 Label
-            ledStatusLabelMrx = new ToolStripStatusLabel();
-            ledStatusLabelMrx.Image = Properties.Resources.ledred;
-            ledStatusLabelMrx.Text = "Mrx";
-            ledStatusLabelMrx.ImageAlign = ContentAlignment.MiddleLeft;
-            ledStatusLabelMrx.TextAlign = ContentAlignment.MiddleRight;
-
-            stMainStatus.Items.Add(ledStatusLabelMrx);
-
-        }
         private void BtnExcelExport_Click(object? sender, EventArgs e)
         {
             try
@@ -305,12 +342,13 @@ namespace MHX
                 Nx3Excel.ExportWorkbook(sfd.FileName, sf, ExcelProgress);
                 ShowExcelProgress(false);
 
-                MessageBox.Show("Excel Export 완료");
+                LoggerSelf.Info("Excel Export 완료");
+                spacerLabel2.Text = "Excel Export 완료";
             }
             catch (Exception ex)
             {
                 ShowExcelProgress(false);
-                MessageBox.Show("Export Error : " + ex.Message);
+                LoggerSelf.Warn("Export Error : " + ex.Message);
             }
         }
 
@@ -330,12 +368,13 @@ namespace MHX
 
                 RefreshList();
 
-                MessageBox.Show("Excel Import 완료");
+                LoggerSelf.Info("Excel Import 완료");
+                spacerLabel2.Text = "Excel Import 완료";
             }
             catch (Exception ex)
             {
                 ShowExcelProgress(false);
-                MessageBox.Show("Import Error : " + ex.Message);
+                LoggerSelf.Warn("Import Error : " + ex.Message);
             }
         }
 
@@ -384,58 +423,35 @@ namespace MHX
             {
                 // ClosedXML 기반 Export (NuGet: ClosedXML)
                 Nx3Excel.ExportComponents(sfd.FileName, sf.components);
-                MessageBox.Show("Excel Export 완료");
+                LoggerSelf.Info("Excel Export 완료");
+                spacerLabel2.Text = "Excel Export 완료";
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Excel Export 실패: " + ex.Message);
+                LoggerSelf.Warn("Excel Export 실패: " + ex.Message);
+                spacerLabel2.Text = "Excel Export 실패";
             }
         }
 
-        private void BtnExcelImport_Click111(object? sender, EventArgs e)
-        {
-            using var ofd = new OpenFileDialog
-            {
-                InitialDirectory = GetDefaultDataDir(),
-                Filter = "Excel file (*.xlsx)|*.xlsx",
-                Multiselect = false
-            };
-
-            if (ofd.ShowDialog() != DialogResult.OK) return;
-
-            try
-            {
-                var list = Nx3Excel.ImportComponents(ofd.FileName);
-
-                sf.components.Clear();
-                sf.components.AddRange(list);
-                sf.RebuildTypedListsFromComponents();
-
-                RefreshList();
-                MessageBox.Show("Excel Import 완료");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Excel Import 실패: " + ex.Message);
-            }
-        }
 
         private void cmbViewItem_SelectedIndexChanged(object? sender, EventArgs e)
         {
             string selected = cmbViewItem.SelectedItem?.ToString() ?? "";
-            olv.Visible = false;
             grpSetting.Visible = false;
+            grpList.Visible = false;
             if (selected == "Connection")
             {
-                olv.Visible = true;
+                grpList.Visible = true;
+                //    grpList.BringToFront();
             }
             else if (selected == "Setting")
             {
                 grpSetting.Visible = true;
+                //  grpSetting.BringToFront();
             }
             else
             {
-                olv.Visible = true;
+                grpList.Visible = true;
             }
         }
 
@@ -448,7 +464,7 @@ namespace MHX
                 DefaultExt = "nx3",
                 AddExtension = true,
                 OverwritePrompt = true,
-                FileName = string.IsNullOrWhiteSpace(sf.fileName) ? "wire.net.nx3" : Path.GetFileName(sf.fileName)
+                FileName = string.IsNullOrWhiteSpace(sf.fileName) ? "wirenet.nx3" : Path.GetFileName(sf.fileName)
             };
 
             if (sfd.ShowDialog() != DialogResult.OK) return;
@@ -465,13 +481,22 @@ namespace MHX
 
                 string json = JsonConvert.SerializeObject(doc, Nx3JsonSettings);
                 File.WriteAllText(sfd.FileName, json);
+
+                logger = new Logger(txtPartName.Text);
+
+                LoggerSelf.Warn("File" + saveFileDialog1.FileName + " is saved");                //   if (dOpenFlag == true) dataSendToUsb();{txtRead.Text = "USB dddd";}
+                txtMsg.Text += "\r\n"; txtMsg.Text += "g File" + sf.fileName + " is saved";
+
+
                 sf.fileName = sfd.FileName;
                 spacerLabel.Text = sf.fileName;
-                MessageBox.Show("저장 완료");
+                LoggerSelf.Info("저장 완료");
+                spacerLabel2.Text = "save finished";
+                if (hData.Lines > 0) sf.Lines = hData.Lines;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("저장 실패: " + ex.Message);
+                LoggerSelf.Warn("저장 실패: " + ex.Message);
             }
         }
 
@@ -493,35 +518,92 @@ namespace MHX
 
                 if (doc?.Data == null)
                 {
-                    MessageBox.Show("NX3(JSON) 파일 내용이 비어있습니다.");
+                    LoggerSelf.Warn("NX3(JSON) 파일 내용이 비어있습니다.");
+                    spacerLabel2.Text = "File content is empty";
                     return;
                 }
 
                 sf = doc.Data;
                 sf.fileName = ofd.FileName;
 
-            //    ParameterLoad();
+                //    ParameterLoad();
 
                 // 로드 후 타입별 리스트 복구
                 sf.RebuildTypedListsFromComponents();
 
                 RefreshList();
-         //       sf = doc.Data;
-          //      sf.fileName = ofd.FileName;
+                //       sf = doc.Data;
+                //      sf.fileName = ofd.FileName;
 
                 ParameterLoad();
+                logger = new Logger(txtPartName.Text);
                 spacerLabel.Text = sf.fileName;
+                //       spacerLabel2.Text = sf.fileName;
             }
             catch (JsonException je)
             {
-                MessageBox.Show("NX3(JSON) 파싱 오류: " + je.Message);
+                LoggerSelf.Warn("NX3(JSON) 파싱 오류: " + je.Message);
+                spacerLabel2.Text = "File format error";
+                AppendTextSafe("\r\nLast file loading error");
+                //  MessageBox.Show("NX3(JSON) 파싱 오류: " + je.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("로드 실패: " + ex.Message);
+                LoggerSelf.Warn("로드 실패: " + ex.Message);
+                spacerLabel2.Text = "File loading error";
             }
         }
 
+        private bool FileLoad(string filepath, bool from)
+        {
+            try
+            {
+                string json = File.ReadAllText(filepath);
+                var doc = JsonConvert.DeserializeObject<Nx3Document>(json, Nx3JsonSettings);
+
+                if (doc?.Data == null)
+                {
+                    LoggerSelf.Warn("NX3(JSON) 파일 내용이 비어있습니다.");
+                    spacerLabel2.Text = "File content is empty";
+                    return false;
+                }
+
+                sf = doc.Data;
+                sf.fileName = filepath;
+
+                //    ParameterLoad();
+
+                // 로드 후 타입별 리스트 복구
+                sf.RebuildTypedListsFromComponents();
+
+                RefreshList();
+                //       sf = doc.Data;
+                //      sf.fileName = ofd.FileName;
+
+                ParameterLoad();
+                logger = new Logger(txtPartName.Text);
+                spacerLabel.Text = sf.fileName;
+
+                logger = new Logger(txtPartNumber.Text); //로거 초기화 (txtPartNumber는 UI 컨트롤)
+
+
+            }
+            catch (JsonSerializationException jsonEx)
+            {
+                // JSON 占쏙옙占쏙옙占쏙옙 占싣댐옙 占쏙옙占쏙옙占싱거놂옙 JSON 占쏙옙占쏙옙占쏙옙 占쌌삼옙占� 占쏙옙占�
+                //    LoggerSelf.Warn($"\r\nError: Not a valid JSON format or corrupted. Details: {jsonEx.Message}");
+                AppendTextSafe("\r\nLast file loading error");
+                //   MessageBox.Show($"The selected file is not a valid JSON format or is corrupted.\n\nDetails: {jsonEx.Message}", "File Format Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                // 占쏙옙타 占쏙옙占쏙옙 占싸듸옙 占실댐옙 처占쏙옙 占쏙옙 占쌩삼옙占쏙옙 占쏙옙占쏙옙
+                //   LoggerSelf.Warn($"\r\nError loading file: {ex.Message}");
+                AppendTextSafe("\r\nLast file loading error");
+                //  MessageBox.Show($"An unexpected error occurred while loading the file:\n\n{ex.Message}", "Loading Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return true;
+        }
 
 
         private void InitUISetting()
@@ -536,21 +618,8 @@ namespace MHX
             };
 
             splitComponent.Panel2.Controls.Add(txtMsg);
-
-
-
-            //   grpSetting = new GroupBox { Dock = DockStyle.Fill };
-            //   splitComponent.Panel1.Controls.Add(grpSetting);
-
-            //    GroupBox grpBoxStartMode = new GroupBox { Text = "Message Log", Dock = DockStyle.Fill };
-            //     grpSetting.Controls.Add(grpBoxStartMode);
-
             picProductPicturePath.Image = Properties.Resources.folder;
-
-
             picProductPicturePath.Click += PicProduct_Click;
-
-
         }
 
         private void PicProduct_Click(object? sender, EventArgs e)
@@ -573,7 +642,8 @@ namespace MHX
             }
             catch (Exception ex)
             {
-                MessageBox.Show("이미지 로드 실패: " + ex.Message);
+                LoggerSelf.Warn("이미지 로드 실패: " + ex.Message);
+                spacerLabel2.Text = "이미지 로드 실패";
             }
         }
 
@@ -594,6 +664,7 @@ namespace MHX
 
         private void AppendTextSafeDev(string text)
         {
+#if DEBUG1
             if (txtMsg == null) return;
 
             if (txtMsg.InvokeRequired)
@@ -605,9 +676,29 @@ namespace MHX
             txtMsg.AppendText(text);
             txtMsg.SelectionStart = txtMsg.TextLength;
             txtMsg.ScrollToCaret();
+#endif
         }
+        private void AppendTextSafetxtMsgErr(string text)
+        {
+            if (txtMsgErr.InvokeRequired)
+            {
+                // 캐占싱듸옙 占쏙옙占쏙옙占쏙옙占쏙옙트占쏙옙 占쏙옙占쏙옙臼占� Invoke 호占쏙옙
+                txtMsgErr.Invoke(_updateErrorTextDelegate, text);
+            }
+            else
+            {
+                UpdateTextInternal(text);
+            }
 
 
+        }
+        private void UpdateTextInternal(string text)
+        {
+            if (txtMsgErr.Text != text)
+            {
+                txtMsgErr.Text = text;
+            }
+        }
         private void txtHexSendMessageDevRec(byte[] buffer, int size)
         {
             int k = 0;
@@ -633,7 +724,7 @@ namespace MHX
             string text = sb.ToString();
 
             // 2) 안전하게 txtDev에 추가
-            AppendTextSafeDev(text);
+            //       AppendTextSafeDev(text);
         }
 
 
@@ -745,7 +836,14 @@ namespace MHX
             if (chkModeBarCode.Checked) sf.modeBarcode |= 0x01;
 
             sf.MaxCard = (byte)(nuCards.Value);
-            if (sf.MaxCard == 0) MessageBox.Show("Error:Maxcard");
+            if (sf.MaxCard == 0)
+            {
+                //       LoggerSelf.Warn("Error:Maxcard");
+                MessageBox.Show("Maxcard setting error");
+                return;
+                //   spacerLabel2.Text = "Maxcard setting error";
+                //   sf.MaxCard = 1;
+            }
 
             //    sf.note = txtNote.Text;
 
@@ -765,13 +863,13 @@ namespace MHX
 
             for (int i = 0; i < sf.Lines; i++)
             {
-               // if ((sf.rlist[i].kelvin == 'Y') || (sf.rlist[i].kelvin == 'y'))
+                // if ((sf.rlist[i].kelvin == 'Y') || (sf.rlist[i].kelvin == 'y'))
                 {
-                //    if (sf.MaxCard == 1)
+                    //    if (sf.MaxCard == 1)
                     {
-                  //      txtMsg.Text += "4W setting : Cards setting value error \r\n";
-                  //      MessageBox.Show("4W Cards setting error");
-                  //      break;
+                        //      txtMsg.Text += "4W setting : Cards setting value error \r\n";
+                        //      MessageBox.Show("4W Cards setting error");
+                        //      break;
                     }
                 }
             }
@@ -783,20 +881,20 @@ namespace MHX
             //    if (sf.orderlist.Count > 4) sf.orderlist[4].tstorder = (byte)cmbOrder4.SelectedIndex;
             //    if (sf.orderlist.Count > 5) sf.orderlist[5].tstorder = (byte)cmbOrder5.SelectedIndex;
 
-                //      if (cmbOrder2.SelectedIndex != 0) if (cmbOrder1.SelectedIndex == 0) MessageBox.Show("Set Test-2");
-                //     if (cmbOrder3.SelectedIndex != 0) if (cmbOrder2.SelectedIndex == 0) MessageBox.Show("Set Test-3");
-                //      if (cmbOrder4.SelectedIndex != 0) if (cmbOrder3.SelectedIndex == 0) MessageBox.Show("Set Test-4");
+            //      if (cmbOrder2.SelectedIndex != 0) if (cmbOrder1.SelectedIndex == 0) MessageBox.Show("Set Test-2");
+            //     if (cmbOrder3.SelectedIndex != 0) if (cmbOrder2.SelectedIndex == 0) MessageBox.Show("Set Test-3");
+            //      if (cmbOrder4.SelectedIndex != 0) if (cmbOrder3.SelectedIndex == 0) MessageBox.Show("Set Test-4");
 
-                //  cBar.SetbarcodeFlag(false);
-                //      if (chkBarcodeBeforeStart.Checked == true) { sf.bBarcodeBeforeStart = true; sf.bBarCodeEn = true; cBar.SetbarcodeFlag(true); }
-                //      if (chkBarcodeAfterFinish.Checked == true) { sf.bBarcodeAfterFinish = true; sf.bBarCodeEn = true; cBar.SetbarcodeFlag(true); }
+            //  cBar.SetbarcodeFlag(false);
+            //      if (chkBarcodeBeforeStart.Checked == true) { sf.bBarcodeBeforeStart = true; sf.bBarCodeEn = true; cBar.SetbarcodeFlag(true); }
+            //      if (chkBarcodeAfterFinish.Checked == true) { sf.bBarcodeAfterFinish = true; sf.bBarCodeEn = true; cBar.SetbarcodeFlag(true); }
 
-                //    sf.NGRelease = 0; sf.Sequence = 0;
-                //     if (chkNGRelease.Checked == true) sf.NGRelease = 1;
-                //     if (chkSequence.Checked == true) sf.Sequence = 1;
+            //    sf.NGRelease = 0; sf.Sequence = 0;
+            //     if (chkNGRelease.Checked == true) sf.NGRelease = 1;
+            //     if (chkSequence.Checked == true) sf.Sequence = 1;
 
 
-                //    if (chkuseHV32.Checked == true) sf.useHV32 = true;
+            //    if (chkuseHV32.Checked == true) sf.useHV32 = true;
             //else sf.useHV32 = false;
 
             //      sf.HV32StepOutCount = (int)UDHV32StepOut.Value;
@@ -821,7 +919,7 @@ namespace MHX
                 //  sf.Sp1 = 0;
             }
             sf.strProuductPicture = txtPartPicPath.Text;
-         //   sf.modeTest1 = 0;    // 2026,1,8
+            //   sf.modeTest1 = 0;    // 2026,1,8
 
         }
 
@@ -905,6 +1003,8 @@ namespace MHX
             catch (Exception ex)
             {
                 MessageBox.Show("Parameter Load Error: " + ex.Message);
+                LoggerSelf.Warn("Parameter Load Error: " + ex.Message);
+                spacerLabel2.Text = "Parameter Load Error";
             }
 
 
@@ -952,15 +1052,15 @@ namespace MHX
             }
             catch (Exception ex)
             {
+                MessageBox.Show("INI Save Error: " + ex.Message);
                 AppendTextSafe("\r\n" + ex.Message);
+                spacerLabel2.Text = "INI Save Error";
             }
 
         }
 
         private void LoadIni()
         {
-            //     sINI.UDBarcodeInputRangeBegin = (int)UDBarcodeInputRangeBegin.Value;
-            //     sINI.UDBarcodeInputRangeEnd = (int)UDBarcodeInputRangeEnd.Value;
             string systemDrive = Path.GetPathRoot(Environment.SystemDirectory);
             string basePath = Path.Combine(systemDrive, "PinToPIn", "HT300NX");
             string _filePath = Path.Combine(basePath, "HT300NX.ini");
@@ -972,18 +1072,7 @@ namespace MHX
                     string jsonString = File.ReadAllText(_filePath);
                     sINI = JsonConvert.DeserializeObject<INIFile>(jsonString);
 
-                    //      UDBarcodeInputRangeBegin.Value = sINI.UDBarcodeInputRangeBegin;
-                    //      UDBarcodeInputRangeEnd.Value = sINI.UDBarcodeInputRangeEnd;
-
-                    //       txtWorkerID.Text = sINI.WorkerID;
-                    //       txtPlant.Text = sINI.Plant;
-                    //       txtLinenum.Text = sINI.Linenum;
-                    //       txtLotNumber.Text = sINI.LotNumber;
-
                     cmbLanguge.Text = sINI.Lang;
-
-                    sf.cumulativeQty = sINI.CumulativeQty;
-                    //       txtLabelSample.Text = hData.CumulativeQty.ToString();
 
                     DateTime dt = sINI.dt;
                     sINI.dt = DateTime.Now;
@@ -993,34 +1082,20 @@ namespace MHX
                         //      txtLotNumber.Text = "0000";
                     }
 
-                    //       if (sINI.FilenameLast != null)
-                    //           FileLoad(sINI.FilenameLast, true);
-
+                    //   if (sINI.FilenameLast != null)
+                    //      FileLoad(sINI.FilenameLast, true);
 
                     txtLines.Text = "0";// hData.Lines.ToString();
                     txtPoints.Text = "0";// Convert.ToString(hData.Point);
 
                 }
 
-                //     rdStartAuto.Checked = true;
-                //      rdTestModeNormal.Checked = true;
-
-                //   UDTimerCr.Value = 0;
-                //    UDTimerDelayStart.Value = 5;
-                //     UDTimerDelayFinish.Value = 0;
-                //      UDTimerHoldMarking.Value = 1;
-                //      UDTimerHoldOkOUT.Value = 10;
-
-                //     UDTimerBarcodeReady.Value = 3;
-
-
-
-
             }
             catch (Exception ex)
             {
                 txtMsg.AppendText($"\r\nLast file loading error");
                 AppendTextSafeDev($"\r\nError loading INI file: {ex.Message}");
+                spacerLabel2.Text = "INI Load Error";
 
             }
         }
@@ -1036,7 +1111,7 @@ namespace MHX
             //   sINI.LotNumber = txtLotNumber.Text;
             //   sINI.Lang = cmbLanguge.Text;
 
-            sINI.CumulativeQty = sf.cumulativeQty;
+            //   sINI.CumulativeQty = sf.cumulativeQty;
             if (!string.IsNullOrEmpty(spacerLabel.Text))
                 sINI.FilenameLast = spacerLabel.Text;//spacerLabel.Text
 
@@ -1050,11 +1125,16 @@ namespace MHX
             string FileNameJson1 = _filePath;
             File.WriteAllText(FileNameJson1, jsonString1);
         }
-
+        //  Flags sFlag = new Flags();
         private void tmCommTimer_Tick(object sender, EventArgs e)
         {
             UpdateStatus();
             ProcessPackets(null);
+            if (sFlag.VersionRflag == true)
+            {
+                sFlag.VersionRflag = false;
+                spacerLabel2.Text = sFlag.VersionRflagStr;
+            }
         }
 
         void UpdateStatus()
@@ -1134,28 +1214,30 @@ namespace MHX
             //  return sFlag.BeatBrdOkMrx;
         }
 
+        private void txtPartName_MouseDoubleClick(object sender, MouseEventArgs e)
+        {
+            Keys mods = System.Windows.Forms.Control.ModifierKeys;
+            bool ctrlAltShift =
+                (mods & Keys.Control) == Keys.Control &&
+                (mods & Keys.Alt) == Keys.Alt &&
+                (mods & Keys.Shift) == Keys.Shift;
 
+            if (!ctrlAltShift) return;
+            ProcDev();
+        }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        private void chkResultView_CheckedChanged(object sender, EventArgs e)
+        {
+            if (!chkResultView.Checked) 
+            {
+         //       olv.Columns[5].Width = 0;
+         //       olv.RebuildColumns();
+            }
+            else
+            {
+           //     olv.Columns[5].Width = 100;
+           //     olv.RebuildColumns();
+            }
+        }
     }
 }

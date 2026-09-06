@@ -13,7 +13,7 @@ namespace MHX
     {
         NETDATA sNETDATA = new NETDATA();
 
-        private void dataSendToUsbVer20(byte[] Buffer, int Size)
+        private void  dataSendToUsbVer20(byte[] Buffer, int Size)
         {
             byte chksum = 0;
             int k = 0, i, DataSize;//, m; 
@@ -36,6 +36,13 @@ namespace MHX
                 unsafe
                 {
                     sf.Countwire = (ushort)sf.wlist.Count;
+                    sf.Countres = (ushort)sf.rlist.Count;
+                    sf.Countcap = (ushort)sf.clist.Count;
+                    sf.Countdiode = (ushort)sf.dlist.Count;
+                    sf.CountCustom = (ushort)sf.culist.Count;
+                    sf.CountRelay = (ushort)sf.relaylist.Count;
+                    sf.CountThermistor = (ushort)sf.thlist.Count;
+
                     DataSize = 0;
                     sNETDATA.Data[DataSize++] = (byte)(sf.Lines); sNETDATA.Data[DataSize++] = (byte)(sf.Lines >> 8);          //2 Lines
                     sNETDATA.Data[DataSize++] = (byte)(sf.MaxCard); sNETDATA.Data[DataSize++] = (byte)(sf.MaxCard >> 8);      //2 MaxCard
@@ -166,6 +173,7 @@ namespace MHX
 
                         sNETDATA.Data[DataSize++] = (byte)sf.culist[i].Volt;
                         sNETDATA.Data[DataSize++] = sf.culist[i].Tolerance;
+                        sNETDATA.Data[DataSize++] = sf.culist[i].Polarity;
                         sNETDATA.Data[DataSize++] = sf.culist[i].CurrentIndex;
                     }
 
@@ -180,21 +188,36 @@ namespace MHX
                         sNETDATA.Data[DataSize++] = (byte)(v);                                               //PBpin    2048   PB;
                         sNETDATA.Data[DataSize++] = (byte)(v >> 8);
 
-                        int thRMin = (int)sf.thlist[i].RMin * 100;
-                        int thRMax = (int)sf.thlist[i].RMax * 100;
-                        sNETDATA.Data[DataSize++] = (byte)thRMin;
-                        sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
-                        sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
-                        sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
-                        sNETDATA.Data[DataSize++] = (byte)thRMax;
-                        sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
-                        sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
-                        sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
+                   //     int thRMin = (int)sf.thlist[i].RMin * 100;
+                  //      int thRMax = (int)sf.thlist[i].RMax * 100;
+                  //      sNETDATA.Data[DataSize++] = (byte)thRMin;
+                  //      sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
+                  //      sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
+                  //      sNETDATA.Data[DataSize++] = (byte)(thRMin >> 8);
+                  //      sNETDATA.Data[DataSize++] = (byte)thRMax;
+                  //      sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
+                   //     sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
+                   //     sNETDATA.Data[DataSize++] = (byte)(thRMax >> 8);
+
+                        value = sf.thlist[i].RMin;
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[0];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[1];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[2];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[3];
+
+                        value = sf.thlist[i].RMax;
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[0];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[1];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[2];
+                        sNETDATA.Data[DataSize++] = ((byte*)&value)[3];
+
+
                         sNETDATA.Data[DataSize++] = (byte)sf.thlist[i].RUnitMin;
                         sNETDATA.Data[DataSize++] = (byte)sf.thlist[i].RUnitMax;
                         sNETDATA.Data[DataSize++] = (byte)sf.thlist[i].Tolerance;
+                        sNETDATA.Data[DataSize++] = (byte)sf.thlist[i].Reference;
                     }
-                    for (i = 0; i< sf.relist.Count;i++)
+                    for (i = 0; i< sf.relaylist.Count;i++)
                     {
                     }
                     sNETDATA.Length = DataSize;

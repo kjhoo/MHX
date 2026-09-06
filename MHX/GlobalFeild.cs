@@ -124,8 +124,8 @@ namespace MHX
         //     public byte RESPASS = 0x2F;   //STANDARD TEST FAIL 
         //    public byte NANPASS = 0x30;   //STANDARD TEST FAIL 
 
-
-        public byte RRMISW = 0x36;
+        public byte MISWRESOLVE = 0x35;
+        public byte ERRMISW = 0x36;
         public byte TRESULT = 0x37;   //stx,0x14,0x04,0x0022,0x0066,etx
         public byte STARTLINE = 0x38;
         public byte STARTBYKEY = 0x39;
@@ -195,12 +195,15 @@ namespace MHX
         //   public byte byWaitCmd;
         public int TimerBeat;
         public int Timer_Response;
-        public byte VerFw;
-        public byte VerHw;
+        public int VerFw;
+        public int VerHw;
+        public bool VersionRflag;
+        public string VersionRflagStr;
+
 
         public bool isDatagridview1;
         public bool pointflag ;
-        public bool msgrflag ;
+      //  public bool msgrflag ;
         public int seq;
         public bool flagStepResponseR;
         public string miswire;
@@ -208,7 +211,7 @@ namespace MHX
         {
              flagStepResponseR = false;
             seq = 0;
-            msgrflag = false;
+         //   msgrflag = false;
             pointflag = false;
             comportOpenFalg = false;
             fileOpen = false;
@@ -227,6 +230,8 @@ namespace MHX
             PassOK_CIR = false;
             PassOK_HV9310 = false;
             PassOK_BarMatched = false;
+            VersionRflag = false;
+            
         }
 
         public void Clear()
@@ -251,7 +256,7 @@ namespace MHX
 
 
 
-
+   
     public class sData
     {
         public uint DataSize;
@@ -262,7 +267,7 @@ namespace MHX
         public List<ushort> PointB = new List<ushort>();
         public List<float> rValue = new List<float>();
     }
-
+    
 
 
 

@@ -8,9 +8,44 @@
     <ImplicitUsings>enable</ImplicitUsings>
 	  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
 	  <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+	  <Platforms>AnyCPU;x64;x86</Platforms>
+	  <UseAppHost>true</UseAppHost>
+
+
+	  <!-- ===== 단일 파일 게시 설정 ===== -->
+	  <PublishSingleFile>true</PublishSingleFile>
+	  <SelfContained>true</SelfContained>
+	  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+	  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	  <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+
+	  <!-- 압축 (선택) - EXE 크기 줄지만 첫 실행 시 약간 느려짐 -->
+	  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+
+	  <!-- 디버그 심볼 분리 (선택) -->
+	  <DebugType>embedded</DebugType>
+
+	  <!-- 어셈블리 정보 -->
+	  <AssemblyName>MyInspectionApp</AssemblyName>
+	  <Version>1.0.0.0</Version>
+	  <Company>회사명</Company>
+	  <Product>검사기기 제어 SW</Product>	  
+	  
+	  
+	  
+  
+	  
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <DefineConstants>$(DefineConstants);DEBUG1</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'">
+    <DefineConstants>$(DefineConstants);DEBUG1</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <DefineConstants>$(DefineConstants);DEBUG1</DefineConstants>
   </PropertyGroup>
 
@@ -22,15 +57,12 @@
   </ItemGroup>
 
   <ItemGroup>
-<<<<<<< HEAD
-    <None Remove="Components.cs_" />
-    <None Remove="Form1.cs_" />
-=======
+
     <None Remove="Components.csBak" />
     <None Remove="Components.cs_" />
     <None Remove="Form1.cs_" />
     <None Remove="PassFail.cs_" />
->>>>>>> f8126bc (수정)
+
   </ItemGroup>
 
   <ItemGroup>

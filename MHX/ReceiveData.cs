@@ -1,4 +1,6 @@
-﻿using DocumentFormat.OpenXml.Drawing.Charts;
+﻿using BrightIdeasSoftware;
+
+using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Office2016.Excel;
 
 using System;
@@ -15,7 +17,7 @@ namespace MHX
 {
     public partial class Form1 : Form
     {
-     //   public event TxRxEvent hexViewSendEventDevRec;
+        //   public event TxRxEvent hexViewSendEventDevRec;
         private void StartSend()
         {
             byte[] wdata = new byte[300];
@@ -50,13 +52,15 @@ namespace MHX
 
 
 
-                sFlag.msgrflag = false;
+                //    sFlag.msgrflag = false;
                 setTimer_Response();
                 //   txtMsg.Text = "START"; txtMsg.Text += "\r\n";
                 //  sFlag.DoubleModeCount = 0;
 
                 sFlag.Clear();
                 txtMsg.Clear();
+
+                AppendTextSafetxtMsgErr("Testing...");
             }
             else txtMsg.Text += "\r\nOpen a file"; //txtMsg.Text += "\r\n";
         }
@@ -85,6 +89,10 @@ namespace MHX
         }
         public void ClearResponse()
         {
+
+#if DEBUG1
+#endif
+
             sFlag.Timer_Response = 0;
         }
 
@@ -109,11 +117,28 @@ namespace MHX
                     //  setTimerBeat();
                     switch (p.mode)
                     {
+
+                        case 0x04:    //Boot
+                            this.BeginInvoke((MethodInvoker)delegate
+                            {
+                                ClearResponse();
+                                //    changeScreen(sFlag.comportOpenFalg);
+                                //    sFlag.StartFlag = false;
+                                //     sFlag.Testing = false;
+                                //    ProcStop();
+                                AppendTextSafe("\r\nBoot");
+                                BtnTransfer_Click(null, null);
+                            });
+                            txtMsg.AppendText("\r\nnBoot");
+                            break;
+
+
                         case 0x06:    //sdata
                             if (p.data[5] == sFlag.byLastCmd)
                             {
-                                ClearResponse();
-                                txtMsg.AppendText("\r\nOK Resp");
+                                ClearResponse();                             //   txtMsg.AppendText("\r\nOK Resp");
+                                AppendTextSafetxtMsgErr("Data transmitted");
+                                spacerLabel2.Text = "Data transmitted";
                                 if (p.data[5] == htype.SDATA)
                                 {
 
@@ -137,6 +162,7 @@ namespace MHX
                             string s2 = Encoding.UTF8.GetString(s1);
                             txtMsg.AppendText("\r\n" + s2);
                             txtMsg.ScrollToCaret();
+                            AppendTextSafetxtMsgErr(s2);
                             //Log(s2);
                             break;
 
@@ -154,7 +180,7 @@ namespace MHX
 
                         case 0x4F:
                             QuerySound();
-                            sFlag.msgrflag = true;
+                            // sFlag.msgrflag = true;
                             //      Log("Query");
                             break;
 
@@ -163,6 +189,7 @@ namespace MHX
                             ClearScreenIni();
                             sFlag.Clear();
                             sFlag.seq = 0;
+                            AppendTextSafeDev("\r\nStart msg from brd");
                             break;
                         case 0x59:       // ver = 0x59;
                                          //  txtMsg.Text = "\r\nFinish";
@@ -210,13 +237,18 @@ namespace MHX
                             //      sFlag.flagStepStartReady = false;
                             break;
 
-
-
-                        case 0x88:               //   BARCODEINPUTREADY  = 0x84;
-                            sFlag.VerFw = p.data[6]; sFlag.VerFw += (byte)(p.data[5] * 10);
-                            sFlag.VerHw = p.data[8]; sFlag.VerHw += (byte)(p.data[7] * 10);
+                        case 0x88:               //   FW
+                            sFlag.VerFw = int.Parse(Encoding.ASCII.GetString(p.data, 5, 6).Trim());
                             AppendTextSafe("\r\nFW Ver : " + sFlag.VerFw.ToString());
+                            SetLedStatusMrx(true);
+                            sFlag.VersionRflag = true;
+                            sFlag.VersionRflagStr += " / FW : " + sFlag.VerFw.ToString();
+                            break;
+
+                        case 0x89:               //   HW
+                            sFlag.VerHw = int.Parse(Encoding.ASCII.GetString(p.data, 5, 6).Trim());
                             AppendTextSafe("\r\nHW Ver : " + sFlag.VerHw.ToString());
+                            sFlag.VersionRflagStr = "HW : " + sFlag.VerHw.ToString();
                             SetLedStatusMrx(true);
                             break;
 
@@ -276,7 +308,7 @@ namespace MHX
             int k, m;   //string st;
             hData.DataSize = BitConverter.ToUInt32(sNETDATA.Data, 0);
             hData.Lines = BitConverter.ToUInt16(sNETDATA.Data, 4);
-         //   hData.Point = (ushort)(hData.Lines * 2);
+            //   hData.Point = (ushort)(hData.Lines * 2);
             txtLines.Invoke(new MethodInvoker(delegate ()
             {
                 txtLines.Text = Convert.ToString(hData.Lines);
@@ -318,20 +350,26 @@ namespace MHX
                 if (sf?.wlist == null) return;
                 if (hData.Lines == 0) return;
 
+                sf.components.Clear();
+                sf.RebuildTypedListsFromComponents();
+                RefreshList();
+
+
+
                 for (m = 0; m < hData.Lines; m++)
                 {
                     ushort a = hData.PointA[m];
                     ushort b = hData.PointB[m];
 
-                    byte fcard = (byte)((a / 64)+1);
-                    byte fpin = (byte)(a % 64);
+                    byte fcard = (byte)(((a - 1) / 64) + 1);
+                    byte fpin = (byte)(((a - 1) % 64) + 1);
 
-                    byte scard = (byte)((b / 64)+1);
-                    byte spin = (byte)(b % 64);
+                    byte scard = (byte)(((b - 1) / 64) + 1);
+                    byte spin = (byte)(((b - 1) % 64) + 1);
 
                     string name = $"WIRE_{m + 1}";
 #if DEBUG1
-                    AppendTextSafe("\r\nPoint" + m.ToString() + " : " + hData.PointA[m].ToString()+"-"+ hData.PointB[m].ToString());
+                    AppendTextSafe("\r\nPoint" + m.ToString() + " : " + hData.PointA[m].ToString() + "-" + hData.PointB[m].ToString());
 #endif
                     ComponentBase comp = new Wire()
                     {
@@ -345,20 +383,25 @@ namespace MHX
                         Description = $"Wire RValue {hData.rValue[m]:F2}"
                     };
 
-                    sf.components.Add(comp);
+                    sf.AddComponent(comp);//  sf.components.Add(comp);
                     RefreshList(select: comp);
                 }
 
+                //       ComponentBase created = CreateFromUI(cmbType.Text, name, fcard, fpin, scard, spin, tol);
+                //       sf.AddComponent(created);
+                //       RefreshList(select: created);
+
                 if (ValidateDuplicatePoints() == false) return;
                 hData.Point = 0;
-                hData.Point = (ushort)( hData.PointA.Where(x => x != 0).Distinct().Count() +
-                                        hData.PointB.Where(x => x != 0).Distinct().Count()  
+                hData.Point = (ushort)(hData.PointA.Where(x => x != 0).Distinct().Count() +
+                                        hData.PointB.Where(x => x != 0).Distinct().Count()
                                         );
                 txtLines.Text = hData.Lines.ToString();
                 txtPoints.Text = hData.Point.ToString();
-              
-                AppendTextSafe("\r\nWire circuit has been received");
-                AppendTextSafe("\r\nLine:"+ hData.Point.ToString()+" Point:"+ hData.Point.ToString());
+
+                //AppendTextSafe("\r\nWire circuit has been received");
+                AppendTextSafetxtMsgErr("Data received");
+                AppendTextSafe("\r\nLine:" + hData.Point.ToString() + " Point:" + hData.Point.ToString());
                 sFlag.ScanDataRflag = true;
             }
             catch (Exception ex)
@@ -399,9 +442,9 @@ namespace MHX
                 if (dupB.Any())
                     sb.AppendLine($"\r\nPointB 중복값: {string.Join(", ", dupB)}");
 
-              //  string ss = sb.ToString();
+                //  string ss = sb.ToString();
                 AppendTextSafe(sb.ToString());   // 화면 출력
-              //  throw new Exception("중복 포인트가 존재합니다.");
+                                                 //  throw new Exception("중복 포인트가 존재합니다.");
                 return false;
             }
             return true;

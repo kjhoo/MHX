@@ -30,7 +30,9 @@ namespace MHX
 
             this.Text = "Login";
 
-
+         //   btnLogin.Click += new EventHandler(btnLogin_Click);
+         //   btnChangePassword.Click += new EventHandler(btnChangePassword_Click);
+         //   btnLogout.Click += new EventHandler(btnLogout_Click);
 
         }
 
@@ -44,7 +46,24 @@ namespace MHX
         }
         private void btnLogin_Click(object sender, EventArgs e)
         {
+            string inputPassword = "";// txtPassword.Text;
+            if (PasswordHelper.VerifyPassword(inputPassword, storedPasswordHash))
+            {
+                AppendTextSafe("\r\nLogin Success");
+                //       chkStartBarcode.Visible = true;
+                this.Text = titleAdmin;
 
+                //   btnLogout.Enabled = true;
+       //         txtPassword.Clear();
+                //   this.Text = strthisAdmin;
+
+                procLogIn();
+
+                //      rdStartManual.Visible = true;
+                //     btnExcelImport.Visible = true;
+
+            }
+            else { MessageBox.Show("Password wrong"); }
 
 
         }
@@ -76,7 +95,40 @@ namespace MHX
         private void btnChangePassword_Click(object sender, EventArgs e)
         {
 
+            string oldPassword = "";// txtOldPassword.Text;
+            string newPassword = "";// txtNewPassword.Text;
+            string confirmPassword = "";// txtConfirmPassword.Text;
 
+            // 이전 패스워드 확인
+            if (!PasswordHelper.VerifyPassword(oldPassword, storedPasswordHash))
+            {
+                MessageBox.Show("Password Wrong");
+
+                return;
+            }
+
+            // 새 패스워드 확인
+            if (newPassword != confirmPassword)
+            {
+                MessageBox.Show("Password Wrong");
+                return;
+            }
+
+            // 새 패스워드 암호화 후 저장
+            string newPasswordHash = PasswordHelper.HashPassword(newPassword);
+            //     UpdatePasswordInFile(newPasswordHash);
+
+
+            storedPasswordHash = newPasswordHash;
+            sINI.passwordAdmin = storedPasswordHash;
+
+        //    txtOldPassword.Clear();
+        //    txtNewPassword.Clear();
+       //     txtConfirmPassword.Clear();
+
+
+            AppendTextSafe("\r\n패스워드가 성공적으로 변경되었습니다.");
+            //    LoadPassword();
 
         }
 

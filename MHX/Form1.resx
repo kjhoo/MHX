@@ -126,4 +126,22 @@
   <metadata name="tmCommTimer.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>247, 17</value>
   </metadata>
+  <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
+  <data name="$this.Icon" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+    <value>
+        AAABAAEAICAQAAAAAADoAgAAFgAAACgAAAAgAAAAQAAAAAEABAAAAAAAAAIAAAAAAAAAAAAAEAAAABAA
+        AAAAAAAAAACAAACAAAAAgIAAgAAAAIAAgACAgAAAwMDAAICAgAAAAP8AAP8AAAD//wD/AAAA/wD/AP//
+        AAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACZmZmZmZmZmZmZmZmZmZmZmZmZmZmZ
+        mZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZkJmZmZmZmZmZmZmZmZmZmQAJmZmZmZmZmZmZmZmZmZAACZ
+        mZkAAACZmQAAAJmZmQAACZmZAAAAmZkAAACZmZAAAAmZmZAAAJmZAAAJmZmQAAAAmZmQAACZmQAACZmZ
+        AAAAAJmZmQAAmZkAAJmZmQAAAAAJmZkAAJmZAACZmZAAAAAACZmZmZmZmZmZmZmQAAAAAACZmZmZmZmZ
+        mZmZAAAAAAAAmZmZmZmZmZmZmQAAAAAAAAmZmZmZmZmZmZAAAAAAAAAJmZmZmZmZmZmQAAAAAAAAAJmZ
+        kAAACZmZmQAJmQAAAACZmZkAAJmZmZkACZkAAAAACZmZAACZmZmZAAmZAAAAAAmZmZAJmZmZmQAJmQAA
+        AAAAmZmQCZmZCZkACZkAAAAAAJmZmZmZmQmZAAmZAAAAAAAJmZmZmZAJmZmZmQAAAAAACZmZmZmQCZmZ
+        mZkAAAAAAACZmZmZAAmZAAmZAAAAAAAACZmZkAAJmQAJmQAAAAAAAAmZmZAACZkACZkAAAAAAAAAmZkA
+        AAmZAAmZAAAAAAAAAJmZAAAJmQAJmQAAAAAAAAAJkAAACZkACZn//////////wAAAAAAAAAAAAAAAIAA
+        AAHAAAADwPw/A+D8PwfgfD4H8Hw+D/A8PA/4PDwf+AAAH/wAAD/8AAA//gAAf/4AAH//B+A4/wPAOP+D
+        wDj/gYA4/8GCOP/AAjj/4AYA/+AGAP/wDjj/+B44//geOP/8Pjj//D44//5+OA==
+</value>
+  </data>
 </root>

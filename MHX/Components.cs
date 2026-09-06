@@ -1,6 +1,4 @@
 ﻿// ✅ WinForms + ObjectListView : Component Add / Delete / Modify + Save/Load (NX3 JSON)
-// - 타입별 UI 컨트롤 분리(필드 재할당 버그 제거)
-// - Create/Update/Selection 완전 정리
 // - nFile: components + 타입별 리스트 동기화(Add/Remove/Replace/Rebuild)
 // - Newtonsoft.Json: 버전/호환/복구 포함 저장/로드
 //
@@ -12,6 +10,8 @@
 // using BrightIdeasSoftware; using Newtonsoft.Json;
 
 using BrightIdeasSoftware;
+
+using DocumentFormat.OpenXml.Drawing;
 
 using Newtonsoft.Json;
 
@@ -39,20 +39,22 @@ namespace MHX
         // =========================
         private ObjectListView olv;
 
-
-
         // Common
         private ComboBox cmbType;
         private TextBox txtName;
         private TextBox txtPointA;
         private TextBox txtPointB;
+        private TextBox txtMsgErr;
+
         private NumericUpDown numTol;
 
         private Button btnAdd, btnDelete, btnModify;
-        private Button btnSave, btnLoad;
+        private Button btnSave, btnLoad, btnClear;
+
+        private Button btnRun, btnStop;
 
         // GroupBoxes
-        private GroupBox grpComponent, grpWire, grpRes, grpTh, grpDiode, grpCap, grpCustom;
+        private GroupBox grpComponent, grpWire, grpRes, grpTh, grpDiode, grpCap, grpCustom, grpRigntButton, grpList;
 
         // ---- Wire UI ----
         private TextBox txtWireColor;
@@ -69,6 +71,7 @@ namespace MHX
         private NumericUpDown numThMax;
         private ComboBox cmbThMinUnit;
         private ComboBox cmbThMaxUnit;
+        private CheckBox chkReference;
 
         // ---- Diode UI ----
         private NumericUpDown numDiodeVf;
@@ -87,24 +90,134 @@ namespace MHX
 
         private void InitComponentsUI()
         {
+            grpList = new GroupBox();
+            grpList.Dock = DockStyle.Fill;
+            //    grpList.Text = "ttttttttttttttt;";
+            splitComponent.Panel1.Controls.Add(grpList);
             // ----------- OLV -----------
+
+            grpComponent = new GroupBox();
+            grpComponent.Height = 400;
+            grpComponent.Dock = DockStyle.Top;
+            splitComponent.Panel2.Controls.Add(grpComponent);
+
+            // ----------- Common inputs -----------
+            int xL = 14, xR = 200, y = 18, dy = 24;
+
+            grpComponent.Controls.Add(MkLabel("Component", xL, y));
+            cmbType = new ComboBox { Location = new System.Drawing.Point(xR, y), Size = new Size(180, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbType.Items.AddRange(new[] { "Wire", "Resistor", "Thermistor", "Diode", "Capacitor", "Custom" });
+            cmbType.SelectedIndex = 0;
+            cmbType.SelectedIndexChanged += (_, __) => ApplyTypeVisibility();
+            grpComponent.Controls.Add(cmbType);
+            y += dy;
+
+            grpComponent.Controls.Add(MkLabel("Name", xL, y));
+            txtName = new TextBox { Location = new System.Drawing.Point(xR, y), Size = new Size(200, 26) };
+            grpComponent.Controls.Add(txtName);
+            y += dy;
+
+            grpComponent.Controls.Add(MkLabel("Point A", xL, y));
+            txtPointA = new TextBox { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Text = "1-1" };
+            grpComponent.Controls.Add(txtPointA);
+            y += dy;
+
+            grpComponent.Controls.Add(MkLabel("Point B", xL, y));
+            txtPointB = new TextBox { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Text = "1-2" };
+            grpComponent.Controls.Add(txtPointB);
+            y += dy;
+
+            grpComponent.Controls.Add(MkLabel("Tolerance(%)", xL, y));
+            numTol = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100, Value = 2 };
+            grpComponent.Controls.Add(numTol);
+            y += dy + 6;
+
+            // validation
+            txtPointA.KeyPress += TxtBox_KeyPress_NumberOnlyDash;
+            txtPointB.KeyPress += TxtBox_KeyPress_NumberOnlyDash;
+            txtPointA.Validating += TxtPoint_Validating;
+            txtPointB.Validating += TxtPoint_Validating;
+
+            // ----------- GroupBoxes -----------
+            int grpY = y;
+            grpWire = new GroupBox { Text = "Wire Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpRes = new GroupBox { Text = "Resistor Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpTh = new GroupBox { Text = "Thermistor Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpDiode = new GroupBox { Text = "Diode Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpCap = new GroupBox { Text = "Capacitor Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpCustom = new GroupBox { Text = "Custom Spec", Location = new System.Drawing.Point(10, grpY), Size = new Size(420, 150) };
+            grpComponent.Controls.Add(grpWire);
+            grpComponent.Controls.Add(grpRes);
+            grpComponent.Controls.Add(grpTh);
+            grpComponent.Controls.Add(grpDiode);
+            grpComponent.Controls.Add(grpCap);
+            grpComponent.Controls.Add(grpCustom);
+
+            BuildWireUI(grpWire);
+            BuildResistorUI(grpRes);
+            BuildThermistorUI(grpTh);
+            BuildDiodeUI(grpDiode);
+            BuildCapacitorUI(grpCap);
+            BuildCustomUI(grpCustom);
+             
+            ApplyTypeVisibility();
+
+            // ----------- Buttons -----------
+            int btnY = grpY + 160;
+            btnAdd = new Button { Text = "Add", Location = new System.Drawing.Point(15, btnY), Size = new Size(90, 32) };
+            btnDelete = new Button { Text = "Delete", Location = new System.Drawing.Point(115, btnY), Size = new Size(90, 32) };
+            btnModify = new Button { Text = "Modify", Location = new System.Drawing.Point(215, btnY), Size = new Size(90, 32) };
+            btnClear = new Button { Text = "Clear", Location = new System.Drawing.Point(315, btnY), Size = new Size(90, 32) };
+
+            grpComponent.Controls.Add(btnAdd);
+            grpComponent.Controls.Add(btnDelete);
+            grpComponent.Controls.Add(btnModify);
+            grpComponent.Controls.Add(btnClear);
+
+            UserRunUI();
+
+            btnAdd.Click += BtnAdd_Click;
+            btnDelete.Click += BtnDelete_Click;
+            btnModify.Click += BtnModify_Click;
+            btnSave.Click += BtnSave_Click;
+            btnLoad.Click += BtnLoad_Click;
+            btnClear.Click += btnClear_Click;
+            btnRun.Click += BtnStart_Click;
+            btnStop.Click += BtnStop_Click;
+        }
+
+
+
+        private void UserRunUI()
+        {
+            txtMsgErr = new TextBox
+            {
+                Dock = DockStyle.Top,
+                Size = new Size(950, 100),
+                Text = "Wire List",
+                Font = new Font("맑은 고딕", 48, FontStyle.Bold),
+                TextAlign = HorizontalAlignment.Center
+            };
+
             olv = new ObjectListView
             {
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Bottom,
+                //   Location = new Point(0, 105),
+                Size = new Size(950, 690),
                 View = View.Details,
                 FullRowSelect = true,
                 GridLines = true,
                 HideSelection = false,
                 MultiSelect = false
             };
-            splitComponent.Panel1.Controls.Add(olv);
 
-            olv.Columns.Add(new OLVColumn("Name", nameof(ComponentBase.Name)) { Width = 180 });
-            olv.Columns.Add(new OLVColumn("Type", nameof(ComponentBase.ComponentType)) { Width = 110 });
-            olv.Columns.Add(new OLVColumn("Point A", "") { Width = 110, AspectGetter = o => FormatPoint(((ComponentBase)o).FCard, ((ComponentBase)o).FPin) });
-            olv.Columns.Add(new OLVColumn("Point B", "") { Width = 110, AspectGetter = o => FormatPoint(((ComponentBase)o).SCard, ((ComponentBase)o).SPin) });
-            olv.Columns.Add(new OLVColumn("Description", nameof(ComponentBase.Description)) { Width = 700 });
-            olv.Visible = false;
+            olv.Columns.Add(new OLVColumn("Name", nameof(ComponentBase.Name)) { Width = 100 });
+            olv.Columns.Add(new OLVColumn("Type", nameof(ComponentBase.ComponentType)) { Width = 100 });
+            olv.Columns.Add(new OLVColumn("Point A", "") { Width = 100, AspectGetter = o => FormatPoint(((ComponentBase)o).FCard, ((ComponentBase)o).FPin) });
+            olv.Columns.Add(new OLVColumn("Point B", "") { Width = 100, AspectGetter = o => FormatPoint(((ComponentBase)o).SCard, ((ComponentBase)o).SPin) });
+            olv.Columns.Add(new OLVColumn("Description", nameof(ComponentBase.Description)) { Width = 400 });
+            olv.Columns.Add(new OLVColumn("TestResult", nameof(ComponentBase.TestResult)) { Width = 200 });
+            //  olv.Visible = false;
             olv.SelectedIndexChanged += Olv_SelectedIndexChanged;
 
             // 결과에 따른 행 색상 지정
@@ -131,97 +244,72 @@ namespace MHX
                 }
             };
 
-            grpComponent = new GroupBox();
-            grpComponent.Height = 400;
-            grpComponent.Dock = DockStyle.Top;
-            splitComponent.Panel2.Controls.Add(grpComponent);
+            grpList.Controls.Add(txtMsgErr);
+            grpList.Controls.Add(olv);
 
-            // ----------- Common inputs -----------
-            int xL = 14, xR = 200, y = 18, dy = 34;
+            grpRigntButton = new GroupBox();
+           // grpRigntButton.Text = "Actions";
+            grpRigntButton.Dock = DockStyle.Bottom;
+            grpRigntButton.Height = 350;
+            splitComponent.Panel2.Controls.Add(grpRigntButton);
 
-            grpComponent.Controls.Add(MkLabel("Component", xL, y));
-            cmbType = new ComboBox { Location = new Point(xR, y), Size = new Size(180, 26), DropDownStyle = ComboBoxStyle.DropDownList };
-            cmbType.Items.AddRange(new[] { "Wire", "Resistor", "Thermistor", "Diode", "Capacitor", "Custom" });
-            cmbType.SelectedIndex = 0;
-            cmbType.SelectedIndexChanged += (_, __) => ApplyTypeVisibility();
-            grpComponent.Controls.Add(cmbType);
-            y += dy;
 
-            grpComponent.Controls.Add(MkLabel("Name", xL, y));
-            txtName = new TextBox { Location = new Point(xR, y), Size = new Size(200, 26) };
-            grpComponent.Controls.Add(txtName);
-            y += dy;
 
-            grpComponent.Controls.Add(MkLabel("Point A", xL, y));
-            txtPointA = new TextBox { Location = new Point(xR, y), Size = new Size(120, 26), Text = "1-1" };
-            grpComponent.Controls.Add(txtPointA);
-            y += dy;
-
-            grpComponent.Controls.Add(MkLabel("Point B", xL, y));
-            txtPointB = new TextBox { Location = new Point(xR, y), Size = new Size(120, 26), Text = "1-2" };
-            grpComponent.Controls.Add(txtPointB);
-            y += dy;
-
-            grpComponent.Controls.Add(MkLabel("Tolerance(%)", xL, y));
-            numTol = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100, Value = 2 };
-            grpComponent.Controls.Add(numTol);
-            y += dy + 6;
-
-            // validation
-            txtPointA.KeyPress += TxtBox_KeyPress_NumberOnlyDash;
-            txtPointB.KeyPress += TxtBox_KeyPress_NumberOnlyDash;
-            txtPointA.Validating += TxtPoint_Validating;
-            txtPointB.Validating += TxtPoint_Validating;
-
-            // ----------- GroupBoxes -----------
-            int grpY = y;
-            grpWire = new GroupBox { Text = "Wire Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-            grpRes = new GroupBox { Text = "Resistor Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-            grpTh = new GroupBox { Text = "Thermistor Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-            grpDiode = new GroupBox { Text = "Diode Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-            grpCap = new GroupBox { Text = "Capacitor Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-            grpCustom = new GroupBox { Text = "Custom Spec", Location = new Point(10, grpY), Size = new Size(420, 150) };
-
-            grpComponent.Controls.Add(grpWire);
-            grpComponent.Controls.Add(grpRes);
-            grpComponent.Controls.Add(grpTh);
-            grpComponent.Controls.Add(grpDiode);
-            grpComponent.Controls.Add(grpCap);
-            grpComponent.Controls.Add(grpCustom);
-
-            BuildWireUI(grpWire);
-            BuildResistorUI(grpRes);
-            BuildThermistorUI(grpTh);
-            BuildDiodeUI(grpDiode);
-            BuildCapacitorUI(grpCap);
-            BuildCustomUI(grpCustom);
-
-            ApplyTypeVisibility();
-
-            // ----------- Buttons -----------
+            int grpY = 0;
             int btnY = grpY + 160;
-            btnAdd = new Button { Text = "Add", Location = new Point(15, btnY), Size = new Size(90, 32) };
-            btnDelete = new Button { Text = "Delete", Location = new Point(115, btnY), Size = new Size(90, 32) };
-            btnModify = new Button { Text = "Modify", Location = new Point(215, btnY), Size = new Size(90, 32) };
 
-            btnSave = new Button { Text = "Save(.nx3)", Location = new Point(15, btnY + 42), Size = new Size(140, 32) };
-            btnLoad = new Button { Text = "Load(.nx3)", Location = new Point(165, btnY + 42), Size = new Size(140, 32) };
+            btnSave = new Button { Text = "File Save", Location = new System.Drawing.Point(15, btnY + 42), Size = new Size(140, 50) };
+            btnLoad = new Button { Text = "File Load", Location = new System.Drawing.Point(165, btnY + 42), Size = new Size(140, 50) };
 
-            grpComponent.Controls.Add(btnAdd);
-            grpComponent.Controls.Add(btnDelete);
-            grpComponent.Controls.Add(btnModify);
-            grpComponent.Controls.Add(btnSave);
-            grpComponent.Controls.Add(btnLoad);
+            grpY = 50;
+            btnY = grpY + 160;
+            btnRun = new Button { Text = "Start", Location = new System.Drawing.Point(15, btnY + 42), Size = new Size(140, 50) };
+            btnStop = new Button { Text = "Stop", Location = new System.Drawing.Point(165, btnY + 42), Size = new Size(140, 50) };
 
-            btnAdd.Click += BtnAdd_Click;
-            btnDelete.Click += BtnDelete_Click;
-            btnModify.Click += BtnModify_Click;
-            btnSave.Click += BtnSave_Click;
-            btnLoad.Click += BtnLoad_Click;
+            grpRigntButton.Controls.Add(btnSave);
+            grpRigntButton.Controls.Add(btnLoad);
+            grpRigntButton.Controls.Add(btnRun);
+            grpRigntButton.Controls.Add(btnStop);
+        }
+
+        private void ProcDev()
+        {
+            btnClear.Visible = true;
+         //   btnSave.Visible = false;
+         //   btnLoad.Visible = false;
+         //   btnRun.Visible = false;
+         //   btnStop.Visible = false;
+            txtMsg.Visible = true;
+
+            grpRigntButton.Visible = false;
+        }
+
+
+        private void Usermode()
+        {
+            btnClear.Visible = false;
+          //  btnSave.Visible = true;
+          //  btnLoad.Visible = true;
+          //  btnRun.Visible = true;
+          //  btnStop.Visible = true;
+
+
+            txtMsg.Visible = false;
+
+
+            grpRigntButton.Visible = true;
+        }
+
+        private void btnClear_Click(object? sender, EventArgs e)
+        {
+            txtMsg.Clear();
+        //    sf.components.Clear();
+        //    sf.RebuildTypedListsFromComponents();
+         //   RefreshList();
         }
 
         private static Label MkLabel(string text, int x, int y)
-            => new Label { Text = text, Location = new Point(x, y + 4), AutoSize = true };
+            => new Label { Text = text, Location = new System.Drawing.Point(x, y + 4), AutoSize = true };
 
         private void ApplyTypeVisibility()
         {
@@ -242,15 +330,15 @@ namespace MHX
             int xL = 12, xR = 160, y = 28, dy = 34;
 
             grp.Controls.Add(MkLabel("Color", xL, y));
-            txtWireColor = new TextBox { Location = new Point(xR, y), Size = new Size(160, 26), Text = "Red" };
+            txtWireColor = new TextBox { Location = new System.Drawing.Point(xR, y), Size = new Size(160, 26), Text = "Red" };
             grp.Controls.Add(txtWireColor);
             y += dy;
 
             grp.Controls.Add(MkLabel("R Value", xL, y));
-            numWireR = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 0 };
+            numWireR = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 0 };
             grp.Controls.Add(numWireR);
 
-            cmbWireRUnit = new ComboBox { Location = new Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbWireRUnit = new ComboBox { Location = new System.Drawing.Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbWireRUnit.Items.AddRange(new[] { "mΩ", "Ω", "kΩ", "MΩ" });
             cmbWireRUnit.SelectedIndex = 1;
             grp.Controls.Add(cmbWireRUnit);
@@ -261,15 +349,15 @@ namespace MHX
             int xL = 12, xR = 160, y = 28;
 
             grp.Controls.Add(MkLabel("R Value", xL, y));
-            numResR = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
+            numResR = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
             grp.Controls.Add(numResR);
 
-            cmbResRUnit = new ComboBox { Location = new Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbResRUnit = new ComboBox { Location = new System.Drawing.Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbResRUnit.Items.AddRange(new[] { "mΩ", "Ω", "kΩ", "MΩ" });
             cmbResRUnit.SelectedIndex = 1;
             grp.Controls.Add(cmbResRUnit);
 
-            chkkelvin = new CheckBox { Location = new Point(xR, y + 34), Size = new Size(200, 26), Text = "Kelvin connection (4-wire)" };
+            chkkelvin = new CheckBox { Location = new System.Drawing.Point(xR, y + 34), Size = new Size(200, 26), Text = "Kelvin connection (4-wire)" };
             grp.Controls.Add(chkkelvin);
 
         }
@@ -279,10 +367,10 @@ namespace MHX
             int xL = 12, xR = 160, y = 28, dy = 34;
 
             grp.Controls.Add(MkLabel("Min R", xL, y));
-            numThMin = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
+            numThMin = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
             grp.Controls.Add(numThMin);
 
-            cmbThMinUnit = new ComboBox { Location = new Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbThMinUnit = new ComboBox { Location = new System.Drawing.Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbThMinUnit.Items.AddRange(new[] { "mΩ", "Ω", "kΩ", "MΩ" });
             cmbThMinUnit.SelectedIndex = 1;
             grp.Controls.Add(cmbThMinUnit);
@@ -290,13 +378,18 @@ namespace MHX
             y += dy;
 
             grp.Controls.Add(MkLabel("Max R", xL, y));
-            numThMax = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 1000 };
+            numThMax = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 1000 };
             grp.Controls.Add(numThMax);
 
-            cmbThMaxUnit = new ComboBox { Location = new Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbThMaxUnit = new ComboBox { Location = new System.Drawing.Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbThMaxUnit.Items.AddRange(new[] { "mΩ", "Ω", "kΩ", "MΩ" });
             cmbThMaxUnit.SelectedIndex = 1;
             grp.Controls.Add(cmbThMaxUnit);
+
+            chkReference = new CheckBox { Location = new System.Drawing.Point(xR, y + 34), Size = new Size(200, 26), Text = "Reference thermistor" };
+            grp.Controls.Add(chkReference);
+
+
         }
 
         private void BuildDiodeUI(GroupBox grp)
@@ -304,7 +397,7 @@ namespace MHX
             int xL = 12, xR = 160, y = 28;
 
             grp.Controls.Add(MkLabel("Vf (mV)", xL, y));
-            numDiodeVf = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 5000, Value = 700 };
+            numDiodeVf = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 5000, Value = 700 };
             grp.Controls.Add(numDiodeVf);
         }
 
@@ -313,10 +406,10 @@ namespace MHX
             int xL = 12, xR = 160, y = 28;
 
             grp.Controls.Add(MkLabel("C Value", xL, y));
-            numCapC = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
+            numCapC = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 100000000, DecimalPlaces = 2, Value = 100 };
             grp.Controls.Add(numCapC);
 
-            cmbCapUnit = new ComboBox { Location = new Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbCapUnit = new ComboBox { Location = new System.Drawing.Point(xR + 130, y), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbCapUnit.Items.AddRange(new[] { "pF", "nF", "uF" });
             cmbCapUnit.SelectedIndex = 2;
             grp.Controls.Add(cmbCapUnit);
@@ -327,13 +420,13 @@ namespace MHX
             int xL = 12, xR = 160, y = 28, dy = 34;
 
             grp.Controls.Add(MkLabel("Volt (V)", xL, y));
-            numCustomVolt = new NumericUpDown { Location = new Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Value = 1 };
+            numCustomVolt = new NumericUpDown { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), Minimum = 0, Maximum = 1000, DecimalPlaces = 2, Value = 1 };
             grp.Controls.Add(numCustomVolt);
 
             y += dy;
 
             grp.Controls.Add(MkLabel("Current", xL, y));
-            cmbCustomCurrent = new ComboBox { Location = new Point(xR, y), Size = new Size(120, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+            cmbCustomCurrent = new ComboBox { Location = new System.Drawing.Point(xR, y), Size = new Size(120, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbCustomCurrent.Items.AddRange(new[] { "5uA", "15uA", "50uA", "150uA", "500uA", "1.5mA", "5mA" });
             cmbCustomCurrent.SelectedIndex = 6;
             grp.Controls.Add(cmbCustomCurrent);
@@ -456,6 +549,10 @@ namespace MHX
                     numThMax.Value = SafeSetNumeric(numThMax, t.RMax);
                     cmbThMinUnit.SelectedIndex = ClampIndex(cmbThMinUnit, t.RUnitMin);
                     cmbThMaxUnit.SelectedIndex = ClampIndex(cmbThMaxUnit, t.RUnitMax);
+
+                    chkReference.Checked = (t.Reference != 0);
+                  //  t.Reference = (byte)(chkReference.Checked ? 1 : 0);
+
                     break;
 
                 case Diode d:
@@ -598,6 +695,7 @@ namespace MHX
                     t.RMax = (float)numThMax.Value;
                     t.RUnitMin = (byte)cmbThMinUnit.SelectedIndex;
                     t.RUnitMax = (byte)cmbThMaxUnit.SelectedIndex;
+                    t.Reference = (byte)(chkReference.Checked ? 1 : 0);
                     break;
 
                 case Diode d:
@@ -854,16 +952,16 @@ namespace MHX
         private string GetDefaultDataDir()
         {
             // 시스템 드라이브 기준 저장 폴더 (사용자 요구사항 반영)
-            var systemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
-            var dataDir = Path.Combine(systemDrive, "PinToPIn", "HT300NX", "Data");
+            var systemDrive = System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+            var dataDir = System.IO.Path.Combine(systemDrive, "PinToPIn", "HT300NX", "Data");
             Directory.CreateDirectory(dataDir);
             return dataDir;
         }
 
         private void BtnSave_Click(object? sender, EventArgs e)
         {
-            BtnSaveFIle_Click(sender,e);
-            return; 
+            BtnSaveFIle_Click(sender, e);
+            return;
             using var sfd = new SaveFileDialog
             {
                 InitialDirectory = GetDefaultDataDir(),
@@ -871,7 +969,7 @@ namespace MHX
                 DefaultExt = "nx3",
                 AddExtension = true,
                 OverwritePrompt = true,
-                FileName = string.IsNullOrWhiteSpace(sf.fileName) ? "wire.net.nx3" : Path.GetFileName(sf.fileName)
+                FileName = string.IsNullOrWhiteSpace(sf.fileName) ? "wire.net.nx3" : System.IO.Path.GetFileName(sf.fileName)
             };
 
             if (sfd.ShowDialog() != DialogResult.OK) return;
@@ -900,7 +998,7 @@ namespace MHX
 
         private void BtnLoad_Click(object? sender, EventArgs e)
         {
-            BtnOpenFIle_Click(sender,e);
+            BtnOpenFIle_Click(sender, e);
             return;
             using var ofd = new OpenFileDialog
             {
@@ -921,9 +1019,9 @@ namespace MHX
                     MessageBox.Show("NX3(JSON) 파일 내용이 비어있습니다.");
                     return;
                 }
-           //     ParameterLoad();
-           //     sf = doc.Data;
-           //     sf.fileName = ofd.FileName;
+                //     ParameterLoad();
+                //     sf = doc.Data;
+                //     sf.fileName = ofd.FileName;
 
                 // ★ 로드 후 타입별 리스트 복구
                 sf.RebuildTypedListsFromComponents();
@@ -950,12 +1048,12 @@ namespace MHX
     // ============================================================
     public class nFile
     {
-     //   public string ExcelFileName;
+        //   public string ExcelFileName;
         public string fileName;
-      //  public uint countTotal;
+        //  public uint countTotal;
         public int id;
 
-     //   public string strProuductPicture;
+        //   public string strProuductPicture;
 
         // ✅ JSON 안정성을 위해 set 가능 권장
         public List<ComponentBase> components { get; set; } = new List<ComponentBase>();
@@ -970,7 +1068,7 @@ namespace MHX
         [JsonIgnore] public List<Custom> culist { get; } = new List<Custom>();
 
 
-        [JsonIgnore] public List<Relay> relist { get; } = new List<Relay>();
+        [JsonIgnore] public List<Relay> relaylist { get; } = new List<Relay>();
 
 
         public ushort Point;
@@ -1016,7 +1114,7 @@ namespace MHX
         public uint cumulativeQty;                  // 占쏙옙占쏙옙占쏙옙占쏙옙
         public string note { get; set; }
         public string wName { get; set; }
-   // ?/    public bool doubleMode { get; set; }
+        // ?/    public bool doubleMode { get; set; }
         public bool bBarCodeEn;
         public bool useWiremap;
 
@@ -1033,8 +1131,8 @@ namespace MHX
 
         public bool bBarcodeBeforeStart;  //BarcodeBeforeStart
         public bool bBarcodeAfterFinish;   // BarcodeAfterFinish
-     //   public byte NGRelease;
-     //   public byte Sequence;  //접촉순서표시
+                                           //   public byte NGRelease;
+                                           //   public byte Sequence;  //접촉순서표시
 
         public bool useHV32;  //2025,1,19 add
         public bool bBarCodeMatchSet;
@@ -1126,7 +1224,7 @@ namespace MHX
         public string Name { get; set; } = "";
 
         // UI/OLV 표시용(파생 클래스에서 고정)
-        public string ComponentType { get;  set; } = "";
+        public string ComponentType { get; set; } = "";
 
         // common pins
         public byte FCard { get; set; }
@@ -1165,6 +1263,15 @@ namespace MHX
             3 => "MΩ",
             _ => idx.ToString()
         };
+
+        protected static string ThRefToText(byte idx) => idx switch
+        {
+            0 => "",
+            1 => "Reference",
+            _ => idx.ToString()
+        };
+
+
     }
 
     public sealed class Wire : ComponentBase
@@ -1176,7 +1283,7 @@ namespace MHX
         public byte UnitValue { get; set; } = 1; // 0=mΩ,1=Ω,2=kΩ,3=MΩ
 
         public override string BuildDescription()
-            => $"Wire {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), Color={WireColor}, R={RValue}{OhmUnitToText(UnitValue)}";
+            => $" R={RValue}{OhmUnitToText(UnitValue)},Color={WireColor},(tol={Tolerance}% )";
     }
 
     public sealed class Resistor : ComponentBase
@@ -1189,7 +1296,7 @@ namespace MHX
         public byte kelvin { get; set; }
 
         public override string BuildDescription()
-            => $"Resistor {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), R={RValue}{OhmUnitToText(UnitValue)}";
+            => $" R={RValue}{OhmUnitToText(UnitValue)},(tol={Tolerance}%)";
     }
 
     public sealed class Thermistor : ComponentBase
@@ -1201,8 +1308,10 @@ namespace MHX
         public byte RUnitMin { get; set; } = 1;
         public byte RUnitMax { get; set; } = 1;
 
+        public byte Reference { get; set; } = 0;
+
         public override string BuildDescription()
-            => $"Thermistor {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), Min={RMin}{OhmUnitToText(RUnitMin)}, Max={RMax}{OhmUnitToText(RUnitMax)}";
+            => $" Min={RMin}{OhmUnitToText(RUnitMin)}, Max={RMax}{OhmUnitToText(RUnitMax)}, (tol={Tolerance}%), {ThRefToText(Reference)} ";
     }
 
     public sealed class Diode : ComponentBase
@@ -1214,7 +1323,7 @@ namespace MHX
         public ushort Vf_mV { get; set; } = 700;
 
         public override string BuildDescription()
-            => $"Diode {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), Vf={Vf_mV}mV";
+            => $"Vf={Vf_mV}mV,(tol={Tolerance}% )";
     }
 
     public sealed class Capacitor : ComponentBase
@@ -1233,7 +1342,7 @@ namespace MHX
         };
 
         public override string BuildDescription()
-            => $"Capacitor {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), C={CValue}{CUnitToText(UnitValue)}";
+            => $" C={CValue}{CUnitToText(UnitValue)},(tol={Tolerance}% )";
     }
 
     public sealed class Custom : ComponentBase
@@ -1242,7 +1351,7 @@ namespace MHX
 
         public float Volt { get; set; }
         public byte CurrentIndex { get; set; } = 6; // cmbCustomCurrent index
-
+        public byte Polarity { get; set; } = 1;
         private static string CurrentToText(byte idx) => idx switch
         {
             0 => "5uA",
@@ -1256,7 +1365,7 @@ namespace MHX
         };
 
         public override string BuildDescription()
-            => $"Custom {FCard}-{FPin} <-> {SCard}-{SPin} ({Tolerance}% tol), Volt={Volt}V, Current={CurrentToText(CurrentIndex)}";
+            => $"Volt={Volt}V, Current={CurrentToText(CurrentIndex)}, (tol={Tolerance}% )";
     }
 
 
