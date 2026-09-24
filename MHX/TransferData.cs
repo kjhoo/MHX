@@ -280,6 +280,7 @@ namespace MHX
 
         private void Comsend(byte[] Buff, int Length)
         {
+            if (firmwareUpdateOpen) return;
             comm.Send(Buff, Length);
             SetLastCommand(Buff[2]);
             SetLedStatusMrx(false);

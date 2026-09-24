@@ -29,6 +29,7 @@ namespace MHX
 
         private void BtnSerialOpen_Click(object? sender, EventArgs e)
         {
+            if (firmwareUpdateOpen) return;
             if (comm.isthread() == true)
             {
                 txtMsg.AppendText("\r\nComport is running");
@@ -251,6 +252,7 @@ namespace MHX
 
         private bool Comsend(byte[] buffer, int offset, int count)
         {
+            if (firmwareUpdateOpen) return false;
             //    if (ComMain == null) return false;
             //    if (!ComMain.IsOpen) return false;
             SetLedStatusMrx(false);

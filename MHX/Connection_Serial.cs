@@ -129,8 +129,20 @@ namespace MHX
         public void Stop()
         {
             quit = true;
-            if(isthread()) thread.Join();
+            // A worker attempting the initial handshake also owns the COM port.
+            // Do not hand the port to the firmware updater until that worker has exited.
+            if (thread != null && thread.IsAlive && !thread.Join(5000))
+                throw new TimeoutException("검사 통신 스레드가 종료되지 않았습니다. 업데이트를 시작할 수 없습니다.");
             thread = null;
+            flagstart = false;
+            connected = false;
+            commStat = CommStatus.NoDevice;
+            ResetAll();
+            lock (packetsArray)
+            {
+                Array.Clear(packetsArray, 0, packetsArray.Length);
+                head = tail = 0;
+            }
         }
 
         public bool isthread()
@@ -459,7 +471,7 @@ namespace MHX
                 serial.WriteTimeout = 200;
                 serial.Open();
                 bool Mrx2 = false;
-                while ( Mrx2 == false) //               for (int i = 0; i < Ports.Count && Mrx2 == false; i++)
+                while (!Mrx2 && !quit)
                 {
                  //   serial = new SerialPort(Ports[i], 115200, Parity.None, 8, StopBits.One);
                  //   if( serial == null) break;
@@ -469,7 +481,7 @@ namespace MHX
                     txBuffer[1] = (byte)'R';
                     txBuffer[2] = (byte)'Z';
 
-                    for (int j = 0; j < 10 && Mrx2 == false; j++) // Keep pinging until it replies, or we give up
+                    for (int j = 0; j < 10 && !Mrx2 && !quit; j++) // Keep pinging until it replies, or we give up
                     {
                         serial.Write(txBuffer, 0, 3);
                         System.Threading.Thread.Sleep(50);
@@ -477,7 +489,7 @@ namespace MHX
                         if (bytesAvail > 0)
                         {
                             int TestVal = 0;
-                            while (bytesAvail > 0)
+                            while (bytesAvail > 0 && !quit)
                             {
                                 int bytesRead = serial.Read(rxBuffer, 0, 1);
                                 if (bytesRead == 1)
@@ -491,11 +503,12 @@ namespace MHX
                                         break;
                                     }
                                 }
+                                bytesAvail = serial.BytesToRead;
                             }
                         }
                     }
 
-                    if (Mrx2)
+                    if (Mrx2 && !quit)
                     {
                         connected = true;
                         if (ConnectionStarted != null)
