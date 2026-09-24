@@ -126,6 +126,7 @@ namespace MHX
             toolStrip1.Items.Add(btnStart);
             toolStrip1.Items.Add(btnLearn);
             InitFirmwareUpdate();
+            InitCapZero();
             toolStrip1.BackColor = System.Drawing.Color.LightBlue;
 
             btnOpenFIle.Click += BtnOpenFIle_Click;
