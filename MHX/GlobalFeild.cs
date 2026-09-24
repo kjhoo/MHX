@@ -85,6 +85,8 @@ namespace MHX
         public byte FINISH = 0x59;
         public byte HV32_ERR = 0x60;
         public byte REQDATA = 0x61;
+        public byte CAPZERO = 0x64;     // 빈 치구 커패시터 영점 측정
+        public byte CAPCAL = 0x65;      // 골든 샘플 커패시터 이득 보정
         //---------------------------------------------------------------
         //           Board  -> PC                                     
         //---------------------------------------------------------------

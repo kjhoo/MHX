@@ -125,6 +125,8 @@ namespace MHX
             toolStrip1.Items.Add(cmbLanguge);
             toolStrip1.Items.Add(btnStart);
             toolStrip1.Items.Add(btnLearn);
+            InitFirmwareUpdate();
+            InitCapZero();
             toolStrip1.BackColor = System.Drawing.Color.LightBlue;
 
             btnOpenFIle.Click += BtnOpenFIle_Click;
@@ -1033,6 +1035,7 @@ namespace MHX
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (firmwareUpdateOpen) { e.Cancel = true; return; }
             comm.Stop();
             insertWatcher?.Stop();
             insertWatcher?.Dispose();
@@ -1128,6 +1131,7 @@ namespace MHX
         //  Flags sFlag = new Flags();
         private void tmCommTimer_Tick(object sender, EventArgs e)
         {
+            if (firmwareUpdateOpen) return;
             UpdateStatus();
             ProcessPackets(null);
             if (sFlag.VersionRflag == true)

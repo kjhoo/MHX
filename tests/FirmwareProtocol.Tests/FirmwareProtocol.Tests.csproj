@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../MHX/Firmware/FirmwareImage.cs" Link="FirmwareImage.cs" />
+    <Compile Include="../../MHX/Firmware/Stm32Bootloader.cs" Link="Stm32Bootloader.cs" />
+    <Compile Include="../../MHX/Firmware/SoftwareBootEntry.cs" Link="SoftwareBootEntry.cs" />
+  </ItemGroup>
+</Project>
